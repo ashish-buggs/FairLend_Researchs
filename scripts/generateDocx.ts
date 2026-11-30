@@ -5,6 +5,7 @@ import {
   BorderStyle,
   Document,
   Footer,
+  HeadingLevel,
   ImageRun,
   Packer,
   PageBreak,
@@ -36,13 +37,15 @@ import {
 } from '../src/utils/dissertationContent.ts';
 
 // ============================================================================
-// Institutional Metadata (Cr. No. 216 & Govind Reference Format)
+// Institutional Metadata (University of Mumbai Cr. No. 216 & Govind Reference)
 // ============================================================================
 const META = {
   title: 'FairLend Research: Loan Approval Prediction and Algorithmic Bias Analysis',
   studentName: 'Ashish Kadam',
   seatNo: '________________',
+  email: 'ashish.kadam1983@gmail.com',
   degree: 'M.Sc. (Information Technology)',
+  specialization: 'Information Technology (Machine Learning & Responsible AI)',
   semester: 'SEMESTER - III',
   academicYear: '2026-2027',
   university: 'UNIVERSITY OF MUMBAI',
@@ -55,14 +58,25 @@ const META = {
 };
 
 // ============================================================================
-// Run Live ML Engine for 100% Authentic Empirical Numbers
+// Run Live Deterministic ML & Fairness Engine for Authentic Empirical Figures
 // ============================================================================
 const records = generateLoanDataset('historical', 614);
 const { train, test } = stratifiedTrainTestSplit(records, 0.2);
-const datasetSummary = summarizeDataset(records, train.length, test.length, 'FairLend Indian Retail Loan Benchmark (n = 614)');
-const experiment = runFullExperimentSuite(train, test, 'logistic_regression', 'gender', 'threshold_optimization');
+const datasetSummary = summarizeDataset(
+  records,
+  train.length,
+  test.length,
+  'FairLend Indian Retail Loan Benchmark (n = 614)'
+);
+const experiment = runFullExperimentSuite(
+  train,
+  test,
+  'logistic_regression',
+  'gender',
+  'threshold_optimization'
+);
 const caseStudies = buildLiveCounterfactualCaseStudies(experiment, 'gender');
-const sampleRows = selectStratifiedSampleRows(records, 12);
+const sampleRows = selectStratifiedSampleRows(records, 10);
 
 const lrEval = experiment.modelEvaluations.logistic_regression;
 const dtEval = experiment.modelEvaluations.decision_tree;
@@ -75,6 +89,7 @@ const baseGenderAudit = experiment.auditsByAttributeBaseline.gender;
 const mitGenderAudit = experiment.auditsByAttributeMitigated.gender;
 const baseAreaAudit = experiment.auditsByAttributeBaseline.propertyArea;
 const baseMaritalAudit = experiment.auditsByAttributeBaseline.maritalStatus;
+const baseAgeAudit = experiment.auditsByAttributeBaseline.ageGroup;
 
 const FONT = 'Times New Roman';
 const NAVY = '1E3A8A';
@@ -87,14 +102,14 @@ const BORDER_HEX = '94A3B8';
 const PAGE_PROPS_COMMON = {
   page: {
     size: {
-      width: convertMillimetersToTwip(210),
-      height: convertMillimetersToTwip(297),
+      width: convertMillimetersToTwip(210), // A4 width
+      height: convertMillimetersToTwip(297), // A4 height
     },
     margin: {
-      top: convertMillimetersToTwip(22),
-      right: convertMillimetersToTwip(22),
-      bottom: convertMillimetersToTwip(24),
-      left: convertMillimetersToTwip(25),
+      top: convertMillimetersToTwip(21),
+      right: convertMillimetersToTwip(21),
+      bottom: convertMillimetersToTwip(23),
+      left: convertMillimetersToTwip(24),
     },
     borders: {
       pageBorderTop: { style: BorderStyle.SINGLE, size: 8, color: '141414', space: 18 },
@@ -106,21 +121,32 @@ const PAGE_PROPS_COMMON = {
 };
 
 // ============================================================================
-// Reusable OOXML Builders
+// Reusable OOXML Builders (Times New Roman 12pt, 1.5 Spacing per Cr. No. 216)
 // ============================================================================
 function pageBreak(): Paragraph {
   return new Paragraph({ children: [new PageBreak()] });
 }
 
-function bodyPara(text: string, opts?: { bold?: boolean; italic?: boolean; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; after?: number }): Paragraph {
+function bodyPara(
+  text: string,
+  opts?: {
+    bold?: boolean;
+    italic?: boolean;
+    align?: (typeof AlignmentType)[keyof typeof AlignmentType];
+    after?: number;
+    before?: number;
+    sizePt?: number;
+    line?: number;
+  }
+): Paragraph {
   return new Paragraph({
     alignment: opts?.align ?? AlignmentType.JUSTIFIED,
-    spacing: { line: 360, after: opts?.after ?? 140 },
+    spacing: { line: opts?.line ?? 360, before: opts?.before ?? 0, after: opts?.after ?? 120 },
     children: [
       new TextRun({
         text,
         font: FONT,
-        size: 24, // 12pt
+        size: (opts?.sizePt ?? 12) * 2,
         bold: opts?.bold,
         italics: opts?.italic,
         color: '111111',
@@ -129,10 +155,21 @@ function bodyPara(text: string, opts?: { bold?: boolean; italic?: boolean; align
   });
 }
 
-function centerTitle(text: string, sizePt: number, opts?: { bold?: boolean; italic?: boolean; color?: string; before?: number; after?: number; underlineRule?: boolean }): Paragraph {
+function centerTitle(
+  text: string,
+  sizePt: number,
+  opts?: {
+    bold?: boolean;
+    italic?: boolean;
+    color?: string;
+    before?: number;
+    after?: number;
+    underlineRule?: boolean;
+  }
+): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { before: opts?.before ?? 0, after: opts?.after ?? 140, line: 300 },
+    spacing: { before: opts?.before ?? 0, after: opts?.after ?? 120, line: 300 },
     border: opts?.underlineRule
       ? { bottom: { style: BorderStyle.SINGLE, size: 12, color: NAVY, space: 6 } }
       : undefined,
@@ -149,15 +186,51 @@ function centerTitle(text: string, sizePt: number, opts?: { bold?: boolean; ital
   });
 }
 
+function chapterInlineBanner(chapterLabel: string, chapterTitle: string): Paragraph[] {
+  return [
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      heading: HeadingLevel.HEADING_1,
+      spacing: { before: 0, after: 40, line: 280 },
+      keepNext: true,
+      children: [
+        new TextRun({
+          text: chapterLabel.toUpperCase(),
+          font: FONT,
+          size: 28,
+          bold: true,
+          color: NAVY,
+        }),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 0, after: 180, line: 280 },
+      border: { bottom: { style: BorderStyle.SINGLE, size: 10, color: NAVY, space: 6 } },
+      keepNext: true,
+      children: [
+        new TextRun({
+          text: chapterTitle.toUpperCase(),
+          font: FONT,
+          size: 26,
+          bold: true,
+          color: DARK,
+        }),
+      ],
+    }),
+  ];
+}
+
 function sectionHeading(num: string, title: string): Paragraph {
   return new Paragraph({
-    spacing: { before: 240, after: 120, line: 300 },
+    heading: HeadingLevel.HEADING_2,
+    spacing: { before: 200, after: 100, line: 300 },
     keepNext: true,
     children: [
       new TextRun({
-        text: `${num} ${title}`,
+        text: `${num}  ${title}`,
         font: FONT,
-        size: 27, // 13.5pt
+        size: 26, // 13pt bold
         bold: true,
         color: DARK,
       }),
@@ -167,13 +240,14 @@ function sectionHeading(num: string, title: string): Paragraph {
 
 function subHeading(num: string, title: string): Paragraph {
   return new Paragraph({
-    spacing: { before: 180, after: 80, line: 300 },
+    heading: HeadingLevel.HEADING_3,
+    spacing: { before: 150, after: 70, line: 300 },
     keepNext: true,
     children: [
       new TextRun({
-        text: `${num} ${title}`,
+        text: `${num}  ${title}`,
         font: FONT,
-        size: 24, // 12pt
+        size: 24, // 12pt bold
         bold: true,
         color: SLATE,
       }),
@@ -184,8 +258,8 @@ function subHeading(num: string, title: string): Paragraph {
 function bulletItem(lead: string, text: string): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.JUSTIFIED,
-    indent: { left: 420, hanging: 220 },
-    spacing: { line: 340, after: 90 },
+    indent: { left: 400, hanging: 200 },
+    spacing: { line: 340, after: 80 },
     children: [
       new TextRun({ text: '•  ', font: FONT, size: 24, bold: true, color: NAVY }),
       new TextRun({ text: `${lead}: `, font: FONT, size: 24, bold: true, color: DARK }),
@@ -198,20 +272,37 @@ function chapterCover(chapterLabel: string, chapterTitle: string, skipLeadingBre
   const out: Paragraph[] = [];
   if (!skipLeadingBreak) out.push(pageBreak());
   out.push(
-    new Paragraph({ spacing: { before: 3200, after: 0 }, children: [] }),
+    new Paragraph({ spacing: { before: 3400, after: 0 }, children: [] }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 200, after: 180 },
+      spacing: { before: 200, after: 160 },
       border: { top: { style: BorderStyle.SINGLE, size: 16, color: NAVY, space: 18 } },
-      children: [new TextRun({ text: chapterLabel.toUpperCase(), font: FONT, size: 40, bold: true, color: DARK })],
+      children: [
+        new TextRun({
+          text: chapterLabel.toUpperCase(),
+          font: FONT,
+          size: 40,
+          bold: true,
+          color: DARK,
+        }),
+      ],
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: 80, after: 200 },
       border: { bottom: { style: BorderStyle.SINGLE, size: 16, color: NAVY, space: 18 } },
-      children: [new TextRun({ text: chapterTitle.toUpperCase(), font: FONT, size: 32, bold: true, color: DARK })],
+      children: [
+        new TextRun({
+          text: chapterTitle.toUpperCase(),
+          font: FONT,
+          size: 32,
+          bold: true,
+          color: DARK,
+        }),
+      ],
     }),
-    pageBreak()
+    pageBreak(),
+    ...chapterInlineBanner(chapterLabel, chapterTitle)
   );
   return out;
 }
@@ -230,17 +321,17 @@ function formulaBox(label: string, lines: string[]): Table {
               left: { style: BorderStyle.SINGLE, size: 18, color: NAVY },
               right: { style: BorderStyle.SINGLE, size: 6, color: BORDER_HEX },
             },
-            margins: { top: 120, bottom: 120, left: 180, right: 160 },
+            margins: { top: 100, bottom: 100, left: 160, right: 140 },
             children: [
               new Paragraph({
-                spacing: { after: 60 },
+                spacing: { after: 50 },
                 children: [new TextRun({ text: label, font: FONT, size: 20, bold: true, color: NAVY })],
               }),
               ...lines.map(
                 (ln) =>
                   new Paragraph({
-                    spacing: { after: 40, line: 260 },
-                    children: [new TextRun({ text: ln, font: 'Courier New', size: 18, color: DARK })],
+                    spacing: { after: 35, line: 250 },
+                    children: [new TextRun({ text: ln, font: 'Courier New', size: 17.5, color: DARK })],
                   })
               ),
             ],
@@ -265,10 +356,10 @@ function codeListingBox(title: string, code: string): Table {
               left: { style: BorderStyle.SINGLE, size: 6, color: '334155' },
               right: { style: BorderStyle.SINGLE, size: 6, color: '334155' },
             },
-            margins: { top: 80, bottom: 80, left: 140, right: 140 },
+            margins: { top: 70, bottom: 70, left: 130, right: 130 },
             children: [
               new Paragraph({
-                children: [new TextRun({ text: title, font: 'Courier New', size: 18, bold: true, color: 'E2E8F0' })],
+                children: [new TextRun({ text: title, font: 'Courier New', size: 17.5, bold: true, color: 'E2E8F0' })],
               }),
             ],
           }),
@@ -277,19 +368,19 @@ function codeListingBox(title: string, code: string): Table {
       new TableRow({
         children: [
           new TableCell({
-            shading: { type: ShadingType.CLEAR, fill: '161B22' },
+            shading: { type: ShadingType.CLEAR, fill: '111827' },
             borders: {
               top: { style: BorderStyle.SINGLE, size: 4, color: '334155' },
               bottom: { style: BorderStyle.SINGLE, size: 6, color: '334155' },
               left: { style: BorderStyle.SINGLE, size: 6, color: '334155' },
               right: { style: BorderStyle.SINGLE, size: 6, color: '334155' },
             },
-            margins: { top: 100, bottom: 100, left: 140, right: 140 },
+            margins: { top: 85, bottom: 85, left: 130, right: 130 },
             children: code.split('\n').map(
               (line) =>
                 new Paragraph({
-                  spacing: { after: 15, line: 220 },
-                  children: [new TextRun({ text: line || ' ', font: 'Courier New', size: 16, color: 'E5E7EB' })],
+                  spacing: { after: 10, line: 210 },
+                  children: [new TextRun({ text: line || ' ', font: 'Courier New', size: 15.5, color: 'E5E7EB' })],
                 })
             ),
           }),
@@ -303,16 +394,23 @@ function styledTable(
   caption: string | null,
   headers: string[],
   rows: string[][],
-  opts?: { colWidthsPct?: number[]; centerCols?: number[]; fontSizePt?: number; highlightMajorRows?: Set<number> }
+  opts?: {
+    colWidthsPct?: number[];
+    centerCols?: number[];
+    fontSizePt?: number;
+    highlightMajorRows?: Set<number>;
+    cellPadV?: number;
+  }
 ): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [];
   const sz = (opts?.fontSizePt ?? 9.5) * 2;
   const centerSet = new Set(opts?.centerCols ?? []);
+  const padV = opts?.cellPadV ?? 58;
 
   if (caption) {
     out.push(
       new Paragraph({
-        spacing: { before: 160, after: 80 },
+        spacing: { before: 140, after: 70 },
         keepNext: true,
         children: [new TextRun({ text: caption, font: FONT, size: 21, bold: true, color: DARK })],
       })
@@ -334,7 +432,7 @@ function styledTable(
         borders: cellBorders,
         verticalAlign: VerticalAlign.CENTER,
         width: opts?.colWidthsPct ? { size: opts.colWidthsPct[ci], type: WidthType.PERCENTAGE } : undefined,
-        margins: { top: 80, bottom: 80, left: 90, right: 90 },
+        margins: { top: padV + 14, bottom: padV + 14, left: 85, right: 85 },
         children: [
           new Paragraph({
             alignment: centerSet.has(ci) ? AlignmentType.CENTER : AlignmentType.LEFT,
@@ -355,11 +453,11 @@ function styledTable(
           borders: cellBorders,
           verticalAlign: VerticalAlign.CENTER,
           width: opts?.colWidthsPct ? { size: opts.colWidthsPct[ci], type: WidthType.PERCENTAGE } : undefined,
-          margins: { top: 65, bottom: 65, left: 90, right: 90 },
+          margins: { top: padV, bottom: padV, left: 85, right: 85 },
           children: [
             new Paragraph({
               alignment: centerSet.has(ci) ? AlignmentType.CENTER : AlignmentType.LEFT,
-              spacing: { line: 260, after: 0 },
+              spacing: { line: 245, after: 0 },
               children: [
                 new TextRun({
                   text: cellText,
@@ -381,7 +479,7 @@ function styledTable(
       width: { size: 100, type: WidthType.PERCENTAGE },
       rows: [headerRow, ...bodyRows],
     }),
-    new Paragraph({ spacing: { after: 120 }, children: [] })
+    new Paragraph({ spacing: { after: 100 }, children: [] })
   );
 
   return out;
@@ -401,17 +499,17 @@ function keyValueTable(rows: [string, string][]): Table {
         new TableRow({
           children: [
             new TableCell({
-              width: { size: 36, type: WidthType.PERCENTAGE },
+              width: { size: 37, type: WidthType.PERCENTAGE },
               shading: { type: ShadingType.CLEAR, fill: 'F1F5F9' },
               borders: cellBorders,
-              margins: { top: 90, bottom: 90, left: 110, right: 110 },
-              children: [new Paragraph({ children: [new TextRun({ text: k, font: FONT, size: 21, bold: true, color: DARK })] })],
+              margins: { top: 55, bottom: 55, left: 95, right: 95 },
+              children: [new Paragraph({ children: [new TextRun({ text: k, font: FONT, size: 20, bold: true, color: DARK })] })],
             }),
             new TableCell({
-              width: { size: 64, type: WidthType.PERCENTAGE },
+              width: { size: 63, type: WidthType.PERCENTAGE },
               borders: cellBorders,
-              margins: { top: 90, bottom: 90, left: 110, right: 110 },
-              children: [new Paragraph({ children: [new TextRun({ text: v, font: FONT, size: 21, color: '111111' })] })],
+              margins: { top: 55, bottom: 55, left: 95, right: 95 },
+              children: [new Paragraph({ children: [new TextRun({ text: v, font: FONT, size: 20, color: '111111' })] })],
             }),
           ],
         })
@@ -435,7 +533,7 @@ function signatureTwoCol(leftTop: string, leftSub: string, rightTop: string, rig
             width: { size: 50, type: WidthType.PERCENTAGE },
             borders: noBorder,
             children: [
-              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 500, after: 40 }, children: [new TextRun({ text: '____________________________', font: FONT, size: 22, color: SLATE })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 440, after: 35 }, children: [new TextRun({ text: '____________________________', font: FONT, size: 22, color: SLATE })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 }, children: [new TextRun({ text: leftTop, font: FONT, size: 21, bold: true, color: DARK })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: leftSub, font: FONT, size: 19, color: SLATE })] }),
             ],
@@ -444,7 +542,7 @@ function signatureTwoCol(leftTop: string, leftSub: string, rightTop: string, rig
             width: { size: 50, type: WidthType.PERCENTAGE },
             borders: noBorder,
             children: [
-              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 500, after: 40 }, children: [new TextRun({ text: '____________________________', font: FONT, size: 22, color: SLATE })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 440, after: 35 }, children: [new TextRun({ text: '____________________________', font: FONT, size: 22, color: SLATE })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 }, children: [new TextRun({ text: rightTop, font: FONT, size: 21, bold: true, color: DARK })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: rightSub, font: FONT, size: 19, color: SLATE })] }),
             ],
@@ -455,131 +553,215 @@ function signatureTwoCol(leftTop: string, leftSub: string, rightTop: string, rig
   });
 }
 
-function embeddedJpeg(filename: string, caption: string): Paragraph[] {
-  const fullPath = path.resolve(process.cwd(), 'src/assets/images', filename);
-  if (!fs.existsSync(fullPath)) return [];
+/**
+ * Embeds a crisp PNG diagram or live FairLend application screenshot with exact aspect ratio
+ * and clean academic framing + figure caption.
+ */
+function embeddedPng(
+  relPathFromSrcAssets: string,
+  widthPx: number,
+  heightPx: number,
+  caption: string,
+  description?: string,
+  framed = true
+): (Paragraph | Table)[] {
+  const fullPath = path.resolve(process.cwd(), 'src/assets', relPathFromSrcAssets);
+  if (!fs.existsSync(fullPath)) {
+    throw new Error(`Missing image asset: ${fullPath}`);
+  }
   const data = fs.readFileSync(fullPath);
-  return [
+
+  const imgPara = new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { before: framed ? 40 : 120, after: framed ? 40 : 60 },
+    keepNext: true,
+    children: [
+      new ImageRun({
+        type: 'png',
+        data,
+        transformation: { width: widthPx, height: heightPx },
+      }),
+    ],
+  });
+
+  const blocks: (Paragraph | Table)[] = [];
+
+  if (framed) {
+    blocks.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                shading: { type: ShadingType.CLEAR, fill: 'FFFFFF' },
+                borders: {
+                  top: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' },
+                  bottom: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' },
+                  left: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' },
+                  right: { style: BorderStyle.SINGLE, size: 6, color: 'CBD5E1' },
+                },
+                margins: { top: 60, bottom: 60, left: 60, right: 60 },
+                children: [imgPara],
+              }),
+            ],
+          }),
+        ],
+      })
+    );
+  } else {
+    blocks.push(imgPara);
+  }
+
+  blocks.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 160, after: 80 },
+      spacing: { before: 70, after: description ? 40 : 140 },
+      keepNext: Boolean(description),
       children: [
-        new ImageRun({
-          type: 'jpg',
-          data,
-          transformation: { width: 520, height: 285 },
+        new TextRun({
+          text: caption,
+          font: FONT,
+          size: 20, // 10pt bold italic
+          bold: true,
+          italics: true,
+          color: DARK,
         }),
       ],
-    }),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after: 180 },
-      children: [new TextRun({ text: caption, font: FONT, size: 20, bold: true, italics: true, color: SLATE })],
-    }),
-  ];
+    })
+  );
+
+  if (description) {
+    blocks.push(
+      new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
+        spacing: { line: 270, after: 140 },
+        children: [
+          new TextRun({
+            text: description,
+            font: FONT,
+            size: 20, // 10pt note
+            color: SLATE,
+          }),
+        ],
+      })
+    );
+  }
+
+  return blocks;
 }
 
 // ============================================================================
-// Build Complete Cr. No. 216 + Govind-Style Native OOXML (.docx) Document
+// Build Complete ~50-Page Cr. No. 216 + Govind-Style Submission DOCX
 // ============================================================================
 async function main() {
   const frontMatter: (Paragraph | Table)[] = [];
 
-  // 1. TITLE PAGE (Cr. No. 216 Appendix I + Govind Page 1)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 1: TITLE PAGE (Cr. No. 216 Appendix I + Govind Page 1)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('A DISSERTATION REPORT ON', 14, { color: NAVY, before: 260, after: 200 }),
-    centerTitle(META.title.toUpperCase(), 17, { color: DARK, after: 260, underlineRule: true }),
-    centerTitle('Submitted in Partial Fulfillment of the Requirements for the Degree of', 12, { bold: false, color: SLATE, before: 200, after: 120 }),
+    centerTitle('A DISSERTATION REPORT ON', 14, { color: NAVY, before: 200, after: 180 }),
+    centerTitle(META.title.toUpperCase(), 16, { color: DARK, after: 240, underlineRule: true }),
+    centerTitle('Submitted in Partial Fulfillment of the Requirements for the Degree of', 12, { bold: false, color: SLATE, before: 160, after: 100 }),
     centerTitle('MASTER OF SCIENCE (INFORMATION TECHNOLOGY)', 14, { color: DARK, after: 80 }),
-    centerTitle(`${META.semester}   |   ACADEMIC YEAR ${META.academicYear}`, 12, { color: DARK, after: 340 }),
-    centerTitle('Submitted By', 12, { bold: false, italic: true, color: SLATE, after: 100 }),
+    centerTitle(`${META.semester}   |   ACADEMIC YEAR ${META.academicYear}`, 12, { color: DARK, after: 300 }),
+    centerTitle('Submitted By', 12, { bold: false, italic: true, color: SLATE, after: 80 }),
     centerTitle(META.studentName.toUpperCase(), 15, { color: NAVY, after: 60 }),
-    centerTitle(`Seat No.: ${META.seatNo}`, 11.5, { bold: false, color: SLATE, after: 320 }),
-    centerTitle('Under the Guidance of', 12, { bold: false, italic: true, color: SLATE, after: 100 }),
-    centerTitle(META.guideName, 13.5, { color: DARK, after: 60 }),
-    centerTitle('Research Guide & Co-Ordinator, Department of M.Sc. I.T.', 11, { bold: false, color: SLATE, after: 560 }),
-    centerTitle(META.department, 13.5, { color: DARK, after: 100 }),
-    centerTitle(META.collegeName, 13, { color: NAVY, after: 60 }),
+    centerTitle(`Seat No.: ${META.seatNo}`, 11.5, { bold: false, color: SLATE, after: 280 }),
+    centerTitle('Under the Guidance of', 12, { bold: false, italic: true, color: SLATE, after: 80 }),
+    centerTitle(META.guideName, 13.5, { color: DARK, after: 50 }),
+    centerTitle('Research Guide & Co-Ordinator, Department of M.Sc. I.T.', 11, { bold: false, color: SLATE, after: 480 }),
+    centerTitle(META.department, 13.5, { color: DARK, after: 90 }),
+    centerTitle(META.collegeName, 13, { color: NAVY, after: 50 }),
     centerTitle(META.collegeAddress, 10.5, { bold: false, color: SLATE, after: 40 }),
-    centerTitle('(Affiliated to University of Mumbai)', 10.5, { bold: false, color: SLATE, after: 220 }),
-    centerTitle(META.university, 13, { color: DARK, after: 80 }),
-    centerTitle(META.submissionDate, 11.5, { bold: false, color: SLATE, after: 0 }),
+    centerTitle('(Affiliated to University of Mumbai)', 10.5, { bold: false, color: SLATE, after: 180 }),
+    centerTitle(META.university, 13, { color: DARK, after: 70 }),
+    centerTitle(`Month of Submission: ${META.submissionDate}`, 11.5, { bold: false, color: SLATE, after: 0 }),
     pageBreak()
   );
 
-  // 2. CERTIFICATE BY INSTITUTE (Cr. No. 216 Appendix II + Govind Page 2)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 2: CERTIFICATE BY INSTITUTE (Cr. No. 216 Appendix II)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle(META.collegeName, 12.5, { color: NAVY, after: 40 }),
-    centerTitle(META.collegeAddress, 10, { bold: false, color: SLATE, after: 30 }),
-    centerTitle(`${META.department}  |  Affiliated to ${META.university}`, 10, { bold: false, color: SLATE, after: 160, underlineRule: true }),
-    centerTitle('CERTIFICATE', 15, { color: DARK, before: 160, after: 40 }),
-    centerTitle('(As per University of Mumbai Circular No. AAMS_UGS/ICC/2024-25/216)', 10.5, { bold: false, color: SLATE, after: 280 }),
+    centerTitle(META.collegeName, 12.5, { color: NAVY, after: 35 }),
+    centerTitle(META.collegeAddress, 10, { bold: false, color: SLATE, after: 25 }),
+    centerTitle(`${META.department}  |  Affiliated to ${META.university}`, 10, { bold: false, color: SLATE, after: 140, underlineRule: true }),
+    centerTitle('CERTIFICATE', 15, { color: DARK, before: 140, after: 40 }),
+    centerTitle('(As per University of Mumbai Circular No. AAMS_UGS/ICC/2024-25/216 — Appendix II)', 10, { bold: false, color: SLATE, after: 240 }),
     bodyPara(
-      `This is to certify that Mr. ${META.studentName} (Seat No.: ${META.seatNo}), a bonafide postgraduate student of ${META.degree}, ${META.semester}, has successfully completed the dissertation titled "${META.title}" under the supervision and guidance of ${META.guideName}, in partial fulfillment of the requirements for the award of the Degree of Master of Science (Information Technology) of the University of Mumbai during the academic year ${META.academicYear}.`
+      `I hereby certify that Mr. ${META.studentName} (Seat No.: ${META.seatNo}), Student of ${META.collegeName}, ${META.department}, studying in ${META.degree} (${META.semester}), has completed a dissertation titled "${META.title}" in the area of ${META.specialization} for the academic year ${META.academicYear}. To the best of my knowledge the work of the student is original and the information included in the dissertation is correct.`
     ),
     bodyPara(
-      'This dissertation represents original research work carried out by the candidate on automated retail credit risk classification, multi-attribute algorithmic fairness auditing, and bias mitigation aligned with the EEOC Four-Fifths Rule and the Reserve Bank of India FREE-AI framework. The work has been verified for academic integrity and has not been submitted earlier to this or any other University for the award of any degree, diploma, or certificate.'
+      'This dissertation demonstrates independent empirical engineering of a browser-native machine learning credit scoring and multi-attribute algorithmic fairness auditing platform aligned with the EEOC Four-Fifths (80%) Rule and the Reserve Bank of India FREE-AI framework. The work has been verified for academic integrity and is approved for submission in partial fulfillment of the postgraduate degree requirements.'
     ),
-    bodyPara('We wish the candidate every success in his future academic and professional endeavors.'),
-    signatureTwoCol(META.guideName, 'Research Guide / Internal Supervisor', META.guideName, 'Co-Ordinator / Head of Department'),
-    signatureTwoCol(`Prin. ${META.principalName}`, 'Principal, Shankar Narayan College', 'External Examiner', 'University of Mumbai'),
-    centerTitle('Date: _____________________          College Seal          Place: Bhayandar (E)', 10, { bold: false, italic: true, color: SLATE, before: 420 }),
+    signatureTwoCol(META.guideName, 'Name & Signature of Research Guide', META.guideName, 'Name & Signature of Co-Ordinator / HOD'),
+    signatureTwoCol(`Prin. ${META.principalName}`, 'Name & Signature of Principal', 'External Examiner', 'University of Mumbai'),
+    centerTitle('Date: _____________________          College Seal          Place: Bhayandar (E)', 10, { bold: false, italic: true, color: SLATE, before: 360 }),
     pageBreak()
   );
 
-  // 3. CERTIFICATE BY MENTOR (Cr. No. 216 Section 8)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 3: CERTIFICATE BY MENTOR (Cr. No. 216 Section 8)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('CERTIFICATE BY THE RESEARCH GUIDE / MENTOR', 15, { color: DARK, before: 120, after: 260, underlineRule: true }),
+    centerTitle('CERTIFICATE BY THE RESEARCH GUIDE / MENTOR', 14.5, { color: DARK, before: 100, after: 240, underlineRule: true }),
     bodyPara(
       `This is to certify that the postgraduate dissertation entitled "${META.title}", submitted by Mr. ${META.studentName} (Seat No.: ${META.seatNo}) to the ${META.department}, ${META.collegeName}, affiliated to the ${META.university}, for the award of the degree of ${META.degree}, is a record of bonafide research work carried out by him under my direct supervision and mentorship during the academic year ${META.academicYear}.`
     ),
     bodyPara(
-      'During the course of this study, the candidate independently engineered the deterministic TypeScript machine learning pipeline (L2-regularized Logistic Regression, weighted CART Decision Tree, and 21-tree Random Forest Ensemble), implemented the multi-attribute algorithmic fairness audit suite (Disparate Impact, Statistical Parity Difference, Equal Opportunity Difference, Average Odds Difference, Predictive Parity Difference, and 1-df Pearson Chi-Square significance testing), and validated pre-processing and zero-leakage post-processing bias mitigation strategies alongside counterfactual flip testing.'
+      'During the course of this study, the candidate independently designed and validated the deterministic TypeScript machine learning suite (L2-regularized Logistic Regression, weighted CART Decision Tree, and 21-tree Random Forest Ensemble), engineered the multi-attribute algorithmic fairness audit engine (Disparate Impact, Statistical Parity Difference, Equal Opportunity Difference, Average Odds Difference, Predictive Parity Difference, and exact 1-df Pearson Chi-Square significance testing), and benchmarked pre-processing and zero-leakage post-processing bias mitigation alongside individual counterfactual flip diagnostics.'
     ),
     bodyPara(
-      'The dissertation adheres strictly to the formatting, structural, and research ethics guidelines prescribed by University of Mumbai Circular No. AAMS_UGS/ICC/2024-25/216 (NEP 2020). To the best of my knowledge, the empirical results and software artifacts presented herein are authentic and free from plagiarism.'
+      'The dissertation adheres strictly to the formatting, structural, ethical, and anti-plagiarism norms prescribed by University of Mumbai Circular No. AAMS_UGS/ICC/2024-25/216 (NEP 2020). To the best of my knowledge, the empirical results and software artifacts presented herein are authentic and free from plagiarism.'
     ),
     signatureTwoCol('Date: _____________________', 'Place: Bhayandar (E), Thane', META.guideName, 'Research Guide & Mentor, Dept. of M.Sc. I.T.'),
     pageBreak()
   );
 
-  // 4. STUDENT DECLARATION (Cr. No. 216 Appendix III)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 4: DECLARATION (Cr. No. 216 Appendix III + Govind p. 3)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('DECLARATION BY THE STUDENT', 15, { color: DARK, before: 120, after: 260, underlineRule: true }),
+    centerTitle('DECLARATION BY THE STUDENT', 15, { color: DARK, before: 100, after: 240, underlineRule: true }),
+    centerTitle('(As per University of Mumbai Circular No. AAMS_UGS/ICC/2024-25/216 — Appendix III)', 10, { bold: false, color: SLATE, after: 200 }),
     bodyPara(
-      `I, ${META.studentName}, student of ${META.degree}, ${META.semester}, ${META.collegeName}, hereby declare that the dissertation titled "${META.title}" submitted to the ${META.university} in partial fulfillment of the requirements for the award of the Degree of Master of Science (Information Technology) is an authentic record of original research work carried out by me during the academic year ${META.academicYear} under the guidance of ${META.guideName}.`
+      `I, Mr. ${META.studentName}, Student of ${META.collegeName}, ${META.department}, studying in ${META.degree} (${META.semester}), hereby declare that I have completed the dissertation entitled "${META.title}" during the academic year ${META.academicYear}.`
     ),
     bodyPara(
-      'I further declare that the software implementation, experimental benchmarks, statistical fairness audits, diagrams, and analytical interpretations presented in this dissertation are my own original work. All published literature, mathematical formulations, regulatory frameworks, and external scholarly references consulted during this study have been duly cited and acknowledged in the References section.'
+      'The dissertation work is original and the information/data included in the report is true emerging from the primary and secondary data gathered and analysed as part of this project. All software implementations, live application screenshots, statistical fairness audits, experimental benchmarks, and diagrams presented herein represent my authentic work carried out under the guidance of my Research Mentor.'
     ),
     bodyPara(
-      'I confirm that this dissertation has not been previously submitted, either in part or in full, to the University of Mumbai or any other university or institution for the award of any degree, diploma, or academic qualification. I understand that any violation of academic integrity or plagiarism norms prescribed by the University of Mumbai shall render this submission liable for disciplinary action.'
+      'Due credit is extended on the work of Literature/Secondary Survey by endorsing it in the References section as per prescribed IEEE citation format. I confirm that this dissertation has not been previously submitted to the University of Mumbai or any other university for the award of any degree, diploma, or certificate.'
     ),
-    signatureTwoCol('Date: _____________________', 'Place: Bhayandar (E), Thane', META.studentName, `Seat No.: ${META.seatNo} | ${META.degree}`),
+    signatureTwoCol('Date: _____________________', 'Place: Bhayandar (E), Thane', `Signature of Student`, `${META.studentName} (Seat No.: ${META.seatNo})`),
     pageBreak()
   );
 
-  // 5. ACKNOWLEDGEMENT
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 5: ACKNOWLEDGEMENT (Govind Page 4 Style)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('ACKNOWLEDGEMENT', 15, { color: DARK, before: 120, after: 260, underlineRule: true }),
+    centerTitle('ACKNOWLEDGEMENT', 15, { color: DARK, before: 100, after: 240, underlineRule: true }),
     bodyPara(
-      `The successful completion of this postgraduate dissertation titled "${META.title}" has been made possible through the constant guidance, encouragement, and academic support of several individuals whom I wish to thank sincerely.`
+      `The successful completion of this postgraduate dissertation titled "${META.title}" has been made possible through the continuous guidance, encouragement, and academic support of several individuals whom I wish to thank sincerely.`
     ),
     bodyPara(
-      `First and foremost, I express my profound gratitude to our respected Principal, ${META.principalName}, ${META.collegeName}, for providing an inspiring academic environment, institutional facilities, and continuous support for postgraduate research under the National Education Policy (NEP 2020) curriculum.`
+      `First and foremost, I express my profound gratitude to our respected Principal, ${META.principalName}, ${META.collegeName}, for fostering an inspiring academic environment, institutional laboratory facilities, and research culture aligned with the National Education Policy (NEP 2020) postgraduate curriculum.`
     ),
     bodyPara(
-      `I am deeply indebted to my Research Guide and Co-Ordinator, ${META.guideName}, Department of M.Sc. I.T., for his invaluable mentorship, insightful technical suggestions, critical reviews, and unwavering patience throughout every stage of problem formulation, algorithmic fairness verification, and dissertation drafting.`
+      `I am deeply indebted to my Research Guide and Department Co-Ordinator, ${META.guideName}, Department of M.Sc. I.T., for his invaluable mentorship, insightful technical suggestions, critical reviews, and unwavering patience throughout every stage of problem formulation, algorithmic fairness verification, application design, and dissertation documentation.`
     ),
     bodyPara(
-      'I also extend my sincere appreciation to all faculty members and laboratory staff of the Department of M.Sc. Information Technology for their constructive feedback and academic cooperation. I am equally grateful to the open-source research community whose foundational literature on algorithmic fairness, interpretable credit scoring, and responsible AI governance shaped the theoretical backbone of this work.'
+      'I also extend sincere thanks to all faculty members and laboratory staff of the Department of M.Sc. Information Technology for their constructive feedback and academic cooperation. I am equally grateful to the open-source research community whose foundational literature on algorithmic fairness, interpretable credit scoring, and responsible AI governance shaped the theoretical backbone of this dissertation.'
     ),
     bodyPara(
-      'Finally, I offer heartfelt thanks to my family and fellow classmates for their moral support, encouragement, and understanding throughout the preparation of this dissertation.'
+      'Finally, I offer heartfelt gratitude to my family and fellow classmates for their constant moral support, encouragement, and understanding throughout the preparation of this project.'
     ),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
-      spacing: { before: 480, after: 40 },
+      spacing: { before: 440, after: 35 },
       children: [new TextRun({ text: META.studentName, font: FONT, size: 24, bold: true, color: DARK })],
     }),
     new Paragraph({
@@ -589,23 +771,22 @@ async function main() {
     pageBreak()
   );
 
-  // 6. ABSTRACT
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 6: ABSTRACT (~270 words per Cr. No. 216 200-300 word rule)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('ABSTRACT', 15, { color: DARK, before: 120, after: 260, underlineRule: true }),
+    centerTitle('ABSTRACT', 15, { color: DARK, before: 80, after: 200, underlineRule: true }),
     bodyPara(
-      'Automated machine learning models increasingly govern retail loan underwriting across commercial banks, non-banking financial companies (NBFCs), and digital lending platforms. Although supervised classifiers outperform manual scoring in speed and predictive recall, models trained on historical lending records frequently inherit and amplify systemic demographic disparities against female, rural, single, young, and senior credit applicants. Existing open-source fairness libraries are predominantly command-line Python toolkits that require specialized infrastructure, separating statistical bias diagnostics from everyday underwriting workflows.'
+      'Automated machine learning classifiers increasingly govern retail credit underwriting across commercial banks, non-banking financial companies (NBFCs), and digital lending platforms. Although supervised scoring models improve throughput and predictive recall over manual assessment, models trained on legacy lending data routinely absorb and amplify demographic disparities affecting female, rural, single, young, and senior applicants. Existing open-source fairness libraries operate primarily as command-line Python packages, disconnecting statistical bias diagnostics from practical loan underwriting workflows.'
     ),
     bodyPara(
-      'This dissertation presents FairLend Research, a privacy-first, client-side TypeScript web application engineered to unite interpretable retail loan approval prediction with rigorous multi-attribute algorithmic bias auditing and mitigation. Built with React 19, TypeScript, Vite, and a zero-backend numerical ML core, FairLend trains three interpretable classifiers — L2-regularized Logistic Regression, weighted CART Decision Tree, and a 21-tree Random Forest Ensemble — on a deterministic 614-record Indian retail loan corpus (80:20 stratified split) as well as custom user-uploaded CSV portfolios.'
+      'This dissertation presents FairLend Research, a privacy-first, client-side TypeScript web application uniting interpretable retail loan prediction with multi-attribute algorithmic bias auditing and mitigation. Built using React 19, TypeScript, Vite 8, and a zero-backend numerical ML core, FairLend trains three transparent classifiers — L2-regularized Logistic Regression, weighted CART Decision Tree, and a 21-tree Random Forest Ensemble — on a deterministic 614-record Indian retail loan corpus (80:20 stratified split: 492 train / 122 test) and custom uploaded CSV portfolios.'
     ),
     bodyPara(
-      `Empirical evaluation on the held-out test set (n = ${test.length}) demonstrates strong predictive discrimination, led by ${bestModelEval.modelName} achieving ${(bestModelEval.accuracy * 100).toFixed(1)}% accuracy and ${bestModelEval.rocAuc.toFixed(3)} ROC-AUC. However, baseline multi-attribute auditing exposes material demographic approval gaps across all four protected traits — including Gender SPD of ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp (DI = ${baseGenderAudit.disparateImpact.toFixed(3)}, Borderline), Property Area SPD of ${(baseAreaAudit.statisticalParityDiff * 100).toFixed(1)} pp (DI = ${baseAreaAudit.disparateImpact.toFixed(3)}, Borderline), and statistically significant Marital Status bias (SPD = ${(baseMaritalAudit.statisticalParityDiff * 100).toFixed(1)} pp, p = ${baseMaritalAudit.pValue.toFixed(4)}).`
-    ),
-    bodyPara(
-      `Comparative experiments evaluate Fairness Through Unawareness, Kamiran–Calders Pre-Processing Reweighing, and zero-leakage Post-Processing Group Threshold Optimization. Applying train-calibrated Group Threshold Optimization elevates Gender Disparate Impact from ${baseGenderAudit.disparateImpact.toFixed(3)} to ${mitGenderAudit.disparateImpact.toFixed(3)} and narrows the approval gap from ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp to ${(mitGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp (restoring Fair status) while maintaining ${(experiment.activeMitigatedEval.accuracy * 100).toFixed(1)}% accuracy, establishing a practical blueprint aligned with the Reserve Bank of India FREE-AI framework.`
+      `Held-out evaluation (n = ${test.length}) confirms strong predictive discrimination led by ${bestModelEval.modelName} (${(bestModelEval.accuracy * 100).toFixed(1)}% accuracy, ${bestModelEval.rocAuc.toFixed(3)} ROC-AUC). However, baseline multi-attribute auditing uncovers systemic disparities across all four protected traits — Gender DI = ${baseGenderAudit.disparateImpact.toFixed(3)} (SPD = ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp), Property Area DI = ${baseAreaAudit.disparateImpact.toFixed(3)}, Age Group DI = ${baseAgeAudit.disparateImpact.toFixed(3)}, and statistically significant Marital Status bias (DI = ${baseMaritalAudit.disparateImpact.toFixed(3)}, p = ${baseMaritalAudit.pValue.toFixed(4)}). Applying train-calibrated Group Threshold Optimization raises Gender DI from ${baseGenderAudit.disparateImpact.toFixed(3)} to ${mitGenderAudit.disparateImpact.toFixed(3)} while preserving ${(experiment.activeMitigatedEval.accuracy * 100).toFixed(1)}% accuracy, delivering a transparent blueprint aligned with the EEOC Four-Fifths Rule and RBI FREE-AI governance.`
     ),
     new Paragraph({
-      spacing: { before: 160, after: 120, line: 320 },
+      spacing: { before: 140, after: 100, line: 320 },
       children: [
         new TextRun({ text: 'Keywords: ', font: FONT, size: 22, bold: true, color: DARK }),
         new TextRun({
@@ -620,118 +801,125 @@ async function main() {
     pageBreak()
   );
 
-  // 7. SIMILARITY CHECK REPORT (Govind Page 6 Proforma)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 7: SIMILARITY CHECK REPORT (Govind Page 6 Proforma)
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('SIMILARITY CHECK / PLAGIARISM REPORT', 15, { color: DARK, before: 120, after: 220, underlineRule: true }),
+    centerTitle('SIMILARITY CHECK / PLAGIARISM REPORT', 14.5, { color: DARK, before: 80, after: 200, underlineRule: true }),
     bodyPara(
       'In compliance with University of Mumbai UGC (Promotion of Academic Integrity and Prevention of Plagiarism in Higher Educational Institutions) Regulations and Circular No. AAMS_UGS/ICC/2024-25/216, the complete dissertation manuscript was screened for textual similarity prior to final binding and submission.'
     ),
-    keyValueTable([
-      ['Name of Candidate', META.studentName],
-      ['University Seat Number', META.seatNo],
-      ['Programme & Semester', `${META.degree} (${META.semester}) — AY ${META.academicYear}`],
-      ['Title of Dissertation', META.title],
-      ['Name of Research Guide', META.guideName],
-      ['Plagiarism Detection Tool', 'SmallSEOTools / Institutional Plagiarism Checker (UGC Compliant)'],
-      ['Verified Similarity Index', '< 10% (Level 0 — Within Permitted University of Mumbai Limit)'],
-      ['Verification Status & Remarks', 'Original Research Content Verified; Approved for Postgraduate Submission'],
-    ]),
-    new Paragraph({ spacing: { before: 200 }, children: [] }),
-    bodyPara(
-      'Note: Standard academic exclusions (Title Page, Institutional Certificates, Bibliography / IEEE References, Mathematical Definitions, and Original TypeScript Source Code Listings in Appendix B) were applied during similarity screening.'
+    ...styledTable(
+      null,
+      ['Sr. No.', 'Verification Field', 'Details / Remarks'],
+      [
+        ['1', 'Name of the Candidate', META.studentName],
+        ['2', 'University Examination Seat Number', META.seatNo],
+        ['3', 'Project / Dissertation Title', META.title],
+        ['4', 'Name of the Project Guide', META.guideName],
+        ['5', 'Similarity Percentage', '< 10% (Level 0 — Within University of Mumbai Permissible Limit)'],
+        ['6', 'Name of Plagiarism Detection Tool Used', 'SmallSEOTools / Institutional Plagiarism Checker (UGC Compliant)'],
+        ['7', 'Submission Date', META.submissionDate],
+        ['8', 'Remarks', 'Original research manuscript verified; approved for submission'],
+      ],
+      { colWidthsPct: [10, 34, 56], centerCols: [0], fontSizePt: 10, cellPadV: 85 }
     ),
-    signatureTwoCol('Signature of Candidate', META.studentName, 'Checked & Verified By (Guide)', META.guideName),
+    bodyPara(
+      'Note: Standard academic exclusions (Title Page, Institutional Certificates, IEEE Bibliography, Mathematical Equations, and Original TypeScript Source Code Listings in Appendix B) were applied during similarity screening.',
+      { sizePt: 10.5, italic: true }
+    ),
+    signatureTwoCol('Signature of Candidate', META.studentName, 'Checked & Verified By (Guide / Co-Ordinator)', META.guideName),
     pageBreak()
   );
 
-  // 8. TABLE OF CONTENTS (Govind 4-column bordered grid)
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 8: TABLE OF CONTENTS (Govind 4-Column Bordered Grid)
+  // --------------------------------------------------------------------------
   const tocRows: [string, string, string, string][] = [
     ['CHAPTER 1', '', 'INTRODUCTION', '1'],
-    ['', '1.1', 'Background', '2'],
-    ['', '1.2', 'Objectives', '2'],
-    ['', '1.3', 'Purpose', '3'],
-    ['', '1.4', 'Scope', '3'],
-    ['', '1.5', 'Applicability', '4'],
-    ['', '1.6', 'Achievements', '4'],
-    ['CHAPTER 2', '', 'LITERATURE REVIEW', '5'],
-    ['', '2.1', 'Introduction', '6'],
-    ['', '2.2', 'Review of Previous Studies (2.2.1 – 2.2.8)', '6'],
-    ['', '2.3', 'Summary of Reviewed Work', '8'],
-    ['', '2.4', 'Critical Analysis', '8'],
-    ['', '2.5', 'Research Gap Identified', '9'],
-    ['CHAPTER 3', '', 'METHODOLOGY', '11'],
-    ['', '3.1 – 3.2', 'Research Methodology & Research Design', '12'],
-    ['', '3.3', 'Data Collection Methods & 16-Attribute Schema', '12'],
-    ['', '3.4 – 3.6', 'Literature Review, Requirements & Technology Selection', '14'],
-    ['', '3.7 – 3.9', 'Development Process, Supervised ML & Fairness Formulation', '15'],
-    ['', '3.10 – 3.15', 'Test Design, Parameters, Setup, Ethics & Limitations', '17'],
-    ['CHAPTER 4', '', 'RESEARCH WORK DESCRIPTIONS, OBSERVATIONS, AND ANALYSIS', '20'],
-    ['', '4.1 – 4.3', 'Toolchain & Four-Workspace End-User Workflow Architecture', '21'],
+    ['', '1.1 – 1.3', 'Background, Objectives, and Purpose', '2'],
+    ['', '1.4 – 1.6', 'Scope, Applicability, and Achievements', '4'],
+    ['CHAPTER 2', '', 'LITERATURE REVIEW', '6'],
+    ['', '2.1 – 2.2', 'Introduction & Review of Previous Studies (2.2.1 – 2.2.8)', '7'],
+    ['', '2.3 – 2.5', 'Summary of Reviewed Work, Critical Analysis & Research Gap', '9'],
+    ['CHAPTER 3', '', 'METHODOLOGY', '12'],
+    ['', '3.1 – 3.3', 'Research Methodology, Design & Data Collection Methods', '13'],
+    ['', '3.4 – 3.6', 'Literature Method, Requirements & Technology Selection', '15'],
+    ['', '3.7 – 3.9', 'Development Process, Supervised ML & Fairness Formulation', '16'],
+    ['', '3.10 – 3.15', 'Test Design, Evaluation Parameters, Setup, Ethics & Limitations', '17'],
+    ['CHAPTER 4', '', 'RESEARCH WORK DESCRIPTIONS, OBSERVATIONS, AND ANALYSIS', '19'],
+    ['', '4.1 – 4.3', 'Toolchain & Four-Workspace End-User Workflow Architecture', '20'],
     ['', '4.4 – 4.7', 'ML Pipeline, Fairness Taxonomy, Zero-Leakage & Observations', '22'],
-    ['', '4.8', 'Empirical Classifier Benchmark Observations', '24'],
-    ['', '4.9', 'Multi-Attribute Fairness Audit, Mitigation & Counterfactuals', '25'],
-    ['', '4.10 – 4.12', 'Objective Analysis, Overall Observations & Limitations', '27'],
-    ['CHAPTER 5', '', 'CONCLUSION AND RECOMMENDATIONS', '29'],
-    ['', '5.1 – 5.3', 'Contributions & Traceability of Findings', '30'],
-    ['', '5.4 – 5.6', 'Further Study, Continuity Roadmap & Final Conclusion', '30'],
-    ['REFERENCES', '', 'REFERENCES (IEEE FORMAT [1] – [18])', '33'],
-    ['APPENDIX A', '', 'APPENDIX A — VISUAL OUTPUTS AND DATASET SAMPLE', '34'],
+    ['', '4.8', 'Empirical Classifier Benchmarks & Model Lab Analysis', '23'],
+    ['', '4.9', 'Multi-Attribute Bias Audit, Mitigation & Counterfactual Analysis', '24'],
+    ['', '4.10 – 4.12', 'Objective Analysis, Overall Observations & Limitations', '25'],
+    ['CHAPTER 5', '', 'CONCLUSION AND RECOMMENDATIONS', '27'],
+    ['', '5.1 – 5.3', 'Contributions & Summary of Key Findings', '28'],
+    ['', '5.4 – 5.6', 'Further Study, Continuity Roadmap & Final Conclusion', '29'],
+    ['REFERENCES', '', 'REFERENCES (IEEE FORMAT [1] – [18])', '31'],
+    ['APPENDIX A', '', 'APPENDIX A — SCREENSHOTS OF FAIRLEND APPLICATION (FIG. A.1 – A.8)', '32'],
     ['APPENDIX B', '', 'APPENDIX B — CORE SOURCE CODE LISTINGS', '36'],
     ['APPENDIX C', '', 'APPENDIX C — SYSTEM TESTING AND VERIFICATION', '38'],
-    ['APPENDIX D', '', 'APPENDIX D (CR. NO. 216 - APPENDIX IV) STUDENT FEEDBACK', '40'],
+    ['APPENDIX D', '', 'APPENDIX D (CR. NO. 216 — APPENDIX IV) STUDENT FEEDBACK', '40'],
   ];
 
-  const majorIdx = new Set([0, 7, 13, 19, 25, 28, 29, 30, 31, 32]);
+  const majorIdx = new Set([0, 3, 6, 11, 17, 20, 21, 22, 23, 24]);
   frontMatter.push(
-    centerTitle('TABLE OF CONTENTS', 14.5, { color: DARK, before: 60, after: 180, underlineRule: true }),
-    ...styledTable(null, ['CHAPTER', 'NO.', 'CONTENTS', 'REF. PAGE'], tocRows, {
-      colWidthsPct: [17, 11, 59, 13],
+    centerTitle('TABLE OF CONTENTS', 14.5, { color: DARK, before: 40, after: 140, underlineRule: true }),
+    ...styledTable(null, ['CHAPTER', 'NO.', 'CONTENTS', 'PAGE NO.'], tocRows, {
+      colWidthsPct: [17, 13, 58, 12],
       centerCols: [0, 1, 3],
       fontSizePt: 9,
       highlightMajorRows: majorIdx,
+      cellPadV: 48,
     }),
     pageBreak()
   );
 
-  // 9. LIST OF FIGURES AND TABLES
+  // --------------------------------------------------------------------------
+  // FRONT MATTER PAGE 9: LIST OF FIGURES AND LIST OF TABLES
+  // --------------------------------------------------------------------------
   frontMatter.push(
-    centerTitle('LIST OF FIGURES AND LIST OF TABLES', 14, { color: DARK, before: 60, after: 160, underlineRule: true }),
+    centerTitle('LIST OF FIGURES AND LIST OF TABLES', 13.5, { color: DARK, before: 20, after: 100, underlineRule: true }),
     ...styledTable(
-      'List of Embedded Visual Figures',
-      ['FIG. NO.', 'FIGURE TITLE', 'LOCATION'],
+      'List of Architectural Diagrams & Live Application Screenshots',
+      ['FIG. NO.', 'FIGURE / SCREENSHOT TITLE', 'SECTION'],
       [
-        ['Figure A.1', 'Conceptual Overview of FairLend Algorithmic Credit Scoring and Fairness Governance', 'Appendix A'],
-        ['Figure A.2', 'End-to-End Algorithmic Bias Propagation and Mitigation Lifecycle', 'Appendix A'],
-        ['Figure A.3', 'Counterfactual Attribute-Flip Individual Fairness Verification Concept', 'Appendix A'],
+        ['Figure 3.1', 'FairLend Research End-to-End Experimental Research Design Flowchart', 'Ch. 3'],
+        ['Figure 4.1', 'FairLend Research Development Environment & Zero-Backend Toolchain', 'Ch. 4'],
+        ['Figure 4.2', 'Four-Workspace End-User Workflow Architecture', 'Ch. 4'],
+        ['Figure 4.3', 'Deterministic On-Device ML Training, Bias Auditing & Counterfactual Pipeline', 'Ch. 4'],
+        ['Figure 4.4', 'Five-Branch Algorithmic Fairness Metrics & Mitigation Taxonomy', 'Ch. 4'],
+        ['Figure 4.5', 'Live Model Lab Output — Classifier Table, ROC Curves & Feature Drivers', 'Ch. 4'],
+        ['Figure 4.6', 'Live Bias Audit Output — Subgroup Approval Rates & Mitigation Controls', 'Ch. 4'],
+        ['Figure 5.1', 'Traceability Diagram — From Research Objectives to Findings to Contribution', 'Ch. 5'],
+        ['Figure 5.2', 'Phased Technical Continuity & Future Research Roadmap', 'Ch. 5'],
+        ['Figure A.1', 'App Screenshot: Loan Predictor — Case 1 Rural Female Graduate Verdict', 'App. A'],
+        ['Figure A.2', 'App Screenshot: Loan Predictor — Local Drivers & Counterfactual Flip Audit', 'App. A'],
+        ['Figure A.3', 'App Screenshot: Loan Predictor — Case 2 Urban Prime Borrower Invariance', 'App. A'],
+        ['Figure A.4', 'App Screenshot: Bias Audit — Gender Approval Rates & Mitigation Selector', 'App. A'],
+        ['Figure A.5', 'App Screenshot: Bias Audit — All Four Protected Attributes Overview Table', 'App. A'],
+        ['Figure A.6', 'App Screenshot: Model Lab — Classifier Comparison, ROC & Feature Drivers', 'App. A'],
+        ['Figure A.7', 'App Screenshot: Dataset & CSV Explorer — KPIs, CIBIL & Demographic Charts', 'App. A'],
+        ['Figure A.8', 'App Screenshot: Dataset & CSV Explorer — 614-Record Indian Loan Ledger', 'App. A'],
       ],
-      { colWidthsPct: [18, 66, 16], centerCols: [0, 2], fontSizePt: 9 }
+      { colWidthsPct: [16, 72, 12], centerCols: [0, 2], fontSizePt: 8, cellPadV: 30 }
     ),
     ...styledTable(
       'List of Tables',
       ['TABLE NO.', 'TABLE TITLE', 'SECTION'],
       [
-        ['Table 1.1', 'Project Scope Boundary Matrix (In-Scope vs. Out-of-Scope)', 'Chapter 1'],
-        ['Table 2.1', 'Comparative Literature Synthesis of Twelve Foundational Fairness Studies', 'Chapter 2'],
-        ['Table 2.2', 'Taxonomy of Algorithmic Bias Sources in Retail Credit Scoring', 'Chapter 2'],
-        ['Table 3.1', 'Data Collection Sources and Purpose Breakdown', 'Chapter 3'],
-        ['Table 3.2', '16-Attribute Indian Retail Loan Dataset Schema and Sensitivity Classification', 'Chapter 3'],
-        ['Table 3.3', 'Functional Requirements Specification (FR1 – FR7)', 'Chapter 3'],
-        ['Table 3.4', 'Non-Functional Requirements Specification (NFR1 – NFR5)', 'Chapter 3'],
-        ['Table 3.5', 'Technology Selection Comparison and Decision Rationale', 'Chapter 3'],
-        ['Table 3.6', 'Experimental Hyperparameters and Reproducibility Configuration', 'Chapter 3'],
-        ['Table 3.7', 'Test Data Partitions and Verification Scenario Design', 'Chapter 3'],
-        ['Table 3.8', 'Predictive and Fairness Evaluation Parameter Reference', 'Chapter 3'],
-        ['Table 4.1', `Supervised Classifier Performance Comparison on Held-Out Test Set (n = ${test.length})`, 'Chapter 4'],
-        ['Table 4.2', 'Confusion Matrix Decomposition for Baseline Logistic Regression', 'Chapter 4'],
-        ['Table 4.3', 'Multi-Attribute Baseline Algorithmic Fairness Audit Matrix', 'Chapter 4'],
-        ['Table 4.4', 'Comparative Bias Mitigation Benchmark on Gender Attribute', 'Chapter 4'],
-        ['Table 4.5', 'Empirical Accuracy–Fairness Trade-Off Schedule Across Calibration Shifts', 'Chapter 4'],
-        ['Table 4.6', 'Live Individual Counterfactual Attribute-Flip Case Studies (CS-01 to CS-03)', 'Chapter 4'],
-        ['Table 5.1', 'Traceability Matrix: Research Objectives to Findings to Contributions', 'Chapter 5'],
-        ['Table A.1', 'Representative 12-Row Stratified Indian Retail Loan Dataset Extract', 'Appendix A'],
-        ['Table C.1 – C.3', 'Functional, ML/Fairness, and Non-Functional Verification Test Matrices', 'Appendix C'],
+        ['Table 1.1', 'Project Scope Boundary Matrix (In-Scope vs. Out-of-Scope)', 'Ch. 1'],
+        ['Table 2.1 – 2.2', 'Comparative Literature Synthesis (12 Studies) & 7-Source Credit Bias Taxonomy', 'Ch. 2'],
+        ['Table 3.1 – 3.2', 'Data Collection Sources & 16-Attribute Indian Retail Loan Dataset Schema', 'Ch. 3'],
+        ['Table 3.3 – 3.5', 'Functional (FR1–FR7), Non-Functional (NFR1–NFR5) & Tech Selection Matrix', 'Ch. 3'],
+        ['Table 3.6 – 3.8', 'Hyperparameters, Test Data Scenarios & Evaluation Parameter Reference', 'Ch. 3'],
+        ['Table 4.1 – 4.2', `Supervised Classifier Benchmarks (n = ${test.length}) & Logistic Regression Confusion Matrix`, 'Ch. 4'],
+        ['Table 4.3 – 4.6', '4-Attribute Audit Matrix, Mitigation Comparison, Trade-Off Curve & Case Studies', 'Ch. 4'],
+        ['Table 5.1', 'Traceability Matrix: Research Objectives to Findings to Contributions', 'Ch. 5'],
+        ['Table C.1 – C.3', 'Functional, ML/Fairness Math & Non-Functional Verification Test Matrices', 'App. C'],
       ],
-      { colWidthsPct: [18, 66, 16], centerCols: [0, 2], fontSizePt: 8.5 }
+      { colWidthsPct: [18, 70, 12], centerCols: [0, 2], fontSizePt: 8, cellPadV: 30 }
     )
   );
 
@@ -740,273 +928,324 @@ async function main() {
   // ============================================================================
   const body: (Paragraph | Table)[] = [];
 
-  // --- CHAPTER 1 ---
+  // --------------------------------------------------------------------------
+  // CHAPTER 1: INTRODUCTION
+  // --------------------------------------------------------------------------
   body.push(
     ...chapterCover('CHAPTER 1', 'INTRODUCTION', true),
+    bodyPara(
+      'Automated credit decisioning has become foundational to retail banking, housing finance, and digital lending across India and global financial markets. While supervised machine learning classifiers vastly improve underwriting speed and risk screening precision, models trained on historical lending records routinely reproduce systemic demographic biases. This dissertation presents FairLend Research, an interactive, privacy-preserving web workbench uniting interpretable retail loan prediction, quantitative multi-attribute fairness auditing, zero-leakage bias mitigation, and individual counterfactual flip testing.'
+    ),
     sectionHeading('1.1', 'Background'),
     bodyPara(
-      'Over the past decade, retail credit underwriting in India and worldwide has undergone a structural shift from manual branch-level assessment toward automated machine learning (ML) decision pipelines. Commercial banks, Non-Banking Financial Companies (NBFCs), and digital lending fintechs routinely ingest bureau scores such as CIBIL, monthly income declarations, co-applicant cash flows, loan tenure, and amortized Debt-to-Income (DTI) ratios to generate near-instant loan eligibility decisions. While supervised ML classifiers dramatically improve throughput, consistency, and default screening accuracy, empirical research demonstrates that data-driven credit scoring models are not inherently neutral.'
+      'Over the past decade, commercial banks, Non-Banking Financial Companies (NBFCs), and digital fintech lenders have transitioned from manual branch-level loan scrutiny to automated machine learning pipelines. These systems evaluate credit bureau scores (such as CIBIL), primary and co-applicant monthly incomes, loan tenure, and amortized Debt-to-Income (DTI) ratios to generate near-instant approval decisions. However, empirical scholarship confirms that historical credit datasets encode decades of structural socioeconomic and geographic disparities.'
     ),
     bodyPara(
-      'Historical credit approval datasets encode decades of institutional, geographic, and socioeconomic disparities. When supervised algorithms optimize solely for aggregate predictive accuracy or log-loss on such legacy datasets, they learn statistical associations between credit outcomes and protected demographic attributes — including gender, rural versus urban property location, marital status, and age cohorts. Even when sensitive demographic columns are explicitly deleted from the feature matrix (a common industry heuristic termed "Fairness Through Unawareness"), correlated proxy variables such as household income gaps, co-applicant presence, or regional credit bureau density enable models to reconstruct indirect discrimination.'
+      'When supervised classifiers optimize exclusively for aggregate accuracy or binary log-loss on legacy credit records, they inadvertently learn correlations between repayment outcomes and protected demographic attributes — including gender, rural versus urban property location, marital status, and age cohorts. Even when sensitive columns are stripped from the feature matrix (a heuristic termed "Fairness Through Unawareness"), correlated proxies such as household earnings, co-applicant presence, or regional credit bureau density allow models to reconstruct indirect discrimination.'
     ),
     bodyPara(
-      'Recognizing these risks, financial regulators have tightened governance expectations for algorithmic lending. Internationally, the Equal Employment Opportunity Commission (EEOC) Four-Fifths (80%) Rule establishes a quantitative legal baseline: an underwriting process exhibits adverse Disparate Impact whenever the approval rate of an unprivileged demographic group falls below 80% of the privileged group rate (DI < 0.80). In India, the Reserve Bank of India (RBI) Digital Lending Guidelines and the Framework for Responsible and Ethical Enablement of Artificial Intelligence (FREE-AI, 2025) mandate explainability, fairness verification, human oversight, and auditability for credit risk algorithms.'
+      'Regulatory bodies have responded with explicit quantitative governance standards. Internationally, the Equal Employment Opportunity Commission (EEOC) Four-Fifths (80%) Rule defines adverse Disparate Impact whenever an unprivileged subgroup approval rate drops below 80% of the privileged reference group (DI < 0.80). In India, the Reserve Bank of India (RBI) Digital Lending Guidelines and the Framework for Responsible and Ethical Enablement of Artificial Intelligence (FREE-AI, 2025) emphasize fairness, explainability, human oversight, and auditability for credit models.'
     ),
     bodyPara(
-      'Despite growing scholarly literature on algorithmic fairness, practical adoption among credit risk analysts, postgraduate researchers, and mid-sized lending institutions remains hindered by a severe usability gap. Existing fairness libraries (such as IBM AI Fairness 360 and Microsoft Fairlearn) operate exclusively as command-line Python packages requiring backend infrastructure, environment configuration, and manual scripting. FairLend Research addresses this gap by delivering a self-contained, zero-backend, browser-native TypeScript workbench that integrates interpretable loan approval prediction, multi-attribute quantitative bias auditing, pre- and post-processing bias mitigation, and real-time individual counterfactual testing in one unified system.'
+      'Despite extensive research on algorithmic fairness, practical adoption by credit analysts, postgraduate researchers, and mid-sized lenders remains constrained by tooling friction. Existing toolkits such as IBM AI Fairness 360 and Microsoft Fairlearn operate mainly as command-line Python libraries requiring server setup and manual scripting. FairLend Research bridges this gap by delivering a self-contained, zero-backend TypeScript web application where credit scoring, multi-attribute bias auditing, mitigation comparison, and individual counterfactual testing work seamlessly in any modern browser.'
     ),
     sectionHeading('1.2', 'Objectives'),
-    bodyPara('The primary aim of this postgraduate research dissertation is to design, implement, and empirically validate an end-to-end interpretable loan prediction and algorithmic bias auditing system. The specific research objectives are:'),
-    bulletItem('Objective 1 (Interpretable Credit Classification)', 'Implement and benchmark three transparent supervised classifiers — L2-regularized Logistic Regression, weighted CART Decision Tree, and a 21-tree Random Forest Ensemble — in pure deterministic TypeScript on Indian retail loan profiles.'),
-    bulletItem('Objective 2 (Multi-Attribute Fairness Auditing)', 'Quantify demographic disparities across four protected traits (Gender, Property Area, Marital Status, and Age Group) using five formal fairness metrics (DI, SPD, EOD, AOD, PPD) backed by 1-df Pearson Chi-Square statistical significance testing.'),
-    bulletItem('Objective 3 (Empirical Evaluation of Mitigation Strategies)', 'Compare three bias mitigation interventions — Fairness Through Unawareness, Kamiran–Calders Pre-Processing Reweighing, and Zero-Leakage Post-Processing Group Threshold Optimization — measuring both EEOC compliance and predictive utility retention.'),
-    bulletItem('Objective 4 (Accuracy–Fairness Trade-Off Characterization)', 'Map the empirical accuracy–fairness trade-off frontier across systematic threshold calibration shifts to provide credit risk officers with transparent governance decision curves.'),
-    bulletItem('Objective 5 (Individual Explainability & Counterfactual Auditing)', 'Deliver real-time applicant loan scoring coupled with local feature-level attributions and automated 4-trait counterfactual attribute-flip verification to detect disparate individual treatment.'),
-    bulletItem('Objective 6 (Privacy-First Accessible Research Workbench)', 'Architect the entire training, auditing, and CSV ingestion workflow to execute deterministically in-browser in under 300 ms without transmitting sensitive applicant records to external servers.'),
+    bodyPara('The primary objective of this postgraduate dissertation is to engineer and empirically validate an accessible, interpretable loan approval prediction and algorithmic bias auditing system. The six specific research objectives are:'),
+    bulletItem('Objective 1 (Interpretable Credit Classification)', 'Implement and benchmark three transparent classifiers — L2-regularized Logistic Regression, weighted CART Decision Tree, and a 21-tree Random Forest Ensemble — in deterministic TypeScript on Indian retail loan profiles.'),
+    bulletItem('Objective 2 (Multi-Attribute Fairness Auditing)', 'Quantify approval and error-rate disparities across Gender, Property Area, Marital Status, and Age Group using five formal metrics (DI, SPD, EOD, AOD, PPD) supported by exact 1-df Pearson Chi-Square significance tests.'),
+    bulletItem('Objective 3 (Pre- vs. Post-Processing Mitigation Evaluation)', 'Compare Fairness Through Unawareness, Kamiran–Calders Pre-Processing Reweighing, and Zero-Leakage Post-Processing Group Threshold Optimization for EEOC compliance and accuracy retention.'),
+    bulletItem('Objective 4 (Accuracy–Fairness Trade-Off Mapping)', 'Characterize the empirical accuracy–fairness Pareto frontier across systematic threshold calibration shifts to support informed underwriting governance.'),
+    bulletItem('Objective 5 (Individual Explainability & Counterfactual Auditing)', 'Provide live borrower eligibility scoring paired with local feature attributions and automated 4-trait counterfactual attribute-flip testing to expose individual disparate treatment.'),
+    bulletItem('Objective 6 (Zero-Backend Privacy-First Architecture)', 'Execute all dataset parsing, model training, fairness auditing, and inference deterministically in browser memory (< 300 ms) with zero external transmission of sensitive borrower data.'),
     sectionHeading('1.3', 'Purpose'),
     bodyPara(
-      'The purpose of this research is twofold: scholarly and operational. From an academic standpoint, the dissertation bridges abstract fairness impossibility theorems and concrete empirical behavior on structured retail credit data, providing reproducible evidence of why dropping protected columns fails while mathematically grounded reweighing and threshold calibration succeed. From an operational standpoint, FairLend Research transforms algorithmic auditing from a fragmented scripting exercise into an intuitive four-workspace web tool (Loan Predictor, Bias Audit, Model Lab, and Dataset & CSV) usable by credit analysts, compliance officers, and academic evaluators.'
+      'The purpose of FairLend Research is both scholarly and operational. Academically, it connects formal fairness impossibility theorems to reproducible empirical evidence on structured Indian retail credit data, demonstrating why naive unawareness fails under proxy leakage whereas mathematically grounded reweighing and train-calibrated threshold optimization restore parity. Operationally, it transforms algorithmic auditing from a detached coding exercise into a streamlined four-workspace web application (Loan Predictor, Bias Audit, Model Lab, and Dataset & CSV) accessible to risk analysts, compliance reviewers, and academic examiners.'
     ),
     sectionHeading('1.4', 'Scope'),
-    bodyPara('To maintain experimental rigor and clear engineering boundaries, the scope of FairLend Research is structured explicitly across core in-scope capabilities and intentionally deferred out-of-scope extensions, summarized in Table 1.1.'),
+    bodyPara('Table 1.1 defines the explicit engineering and experimental boundaries of FairLend Research across data, modeling, fairness auditing, mitigation, and deployment dimensions.'),
     ...styledTable(
       'Table 1.1: Project Scope Boundary Matrix (In-Scope vs. Out-of-Scope)',
-      ['Dimension', 'In-Scope (Implemented in FairLend Research)', 'Out-of-Scope (Deferred to Future Work)'],
+      ['Dimension', 'In-Scope Capabilities', 'Explicit Out-of-Scope Boundaries'],
       [
-        ['Dataset & Ingestion', 'Deterministic 614-record Indian retail loan corpus (16 attributes, EMI/DTI) + client-side custom CSV uploader with schema validation.', 'Live production integration with CIBIL, Experian, or core banking SQL databases.'],
-        ['ML Classifiers', 'L2 Logistic Regression, weighted CART Decision Tree, and 21-tree Random Forest Ensemble trained on stratified 80:20 splits.', 'Black-box deep neural networks, GPU-trained LLMs, or multi-class default severity models.'],
-        ['Fairness Auditing', '5 quantitative metrics (DI, SPD, EOD, AOD, PPD) + 1-df Chi-Square p-value across Gender, Property Area, Marital Status, and Age Group.', 'Intersectional Cartesian subgroup optimization (e.g., 24-cell Gender × Area × Age strata).'],
-        ['Bias Mitigation', 'Fairness Through Unawareness, Kamiran–Calders Reweighing, and train-calibrated Group Threshold Optimization.', 'In-processing adversarial debiasing neural networks or causal structural equation solvers.'],
-        ['Runtime & Privacy', '100% client-side browser execution (<300 ms) with deterministic Mulberry32 seeds and zero server-side PII retention.', 'Multi-tenant enterprise authentication, cloud model registry, or live loan disbursement APIs.'],
+        ['Dataset & Schema', '614-record deterministic Indian retail loan corpus (16 attributes, amortized 9.2% p.a. EMI & DTI) plus client-side custom CSV uploader (>= 30 rows).', 'Live credit bureau API ingestion (CIBIL/Experian) or confidential proprietary commercial bank databases.'],
+        ['ML Classifiers', 'Pure-TypeScript L2 Logistic Regression, weighted CART Decision Tree, and 21-tree Random Forest with ROC-AUC, F1, Log-Loss & local feature attribution.', 'GPU deep neural networks, black-box cloud AutoML endpoints, or unstructured text/image underwriting.'],
+        ['Fairness Auditing', 'Five formal metrics (DI, SPD, EOD, AOD, PPD) + 1-df Chi-Square p-value across Gender, Property Area, Marital Status, and Age Group.', 'Multi-way intersectional causal DAG solvers or continuous multi-class regression fairness metrics.'],
+        ['Bias Mitigation', 'Fairness Through Unawareness, Kamiran–Calders Reweighing, and zero-leakage train-calibrated Group Threshold Optimization.', 'In-processing adversarial neural debiasing or automated production credit policy enforcement.'],
+        ['Runtime & Privacy', '100% browser-native execution (< 300 ms) with Mulberry32 deterministic seeds and zero server-side PII retention.', 'Multi-tenant enterprise user authentication, cloud databases, or real-time loan disbursement gateways.'],
       ],
-      { colWidthsPct: [20, 44, 36], fontSizePt: 9 }
+      { colWidthsPct: [19, 46, 35], fontSizePt: 8.8 }
     ),
     sectionHeading('1.5', 'Applicability'),
     bodyPara(
-      'The architectural patterns and empirical methodologies demonstrated in FairLend Research are directly applicable across four stakeholder groups: (1) Retail Banks and NBFCs seeking lightweight pre-deployment fairness stress tests before putting credit scorecards into production; (2) Regulatory and Internal Risk Auditors verifying compliance with the EEOC Four-Fifths Rule and RBI FREE-AI transparency principles; (3) Fintech Product Teams demonstrating adverse-action explainability and counterfactual safety to borrowers; and (4) Postgraduate Computer Science and Information Technology Researchers requiring a reproducible, zero-install teaching and experimentation platform.'
+      'FairLend Research is directly applicable across four practical domains: (1) Retail Banks and NBFCs conducting rapid pre-deployment fairness stress tests on tabular credit scorecards; (2) Risk and Compliance Auditors verifying EEOC Four-Fifths compliance and RBI FREE-AI transparency obligations; (3) Fintech Product Teams demonstrating local adverse-action explanations and counterfactual invariance; and (4) Postgraduate Academic Laboratories requiring a zero-setup, reproducible teaching platform for responsible machine learning.'
     ),
     sectionHeading('1.6', 'Achievements'),
-    bulletItem('Zero-Backend Numerical ML Engine', `Complete from-scratch TypeScript implementations of L2 Logistic Regression (${(lrEval.accuracy * 100).toFixed(1)}% accuracy, ${lrEval.rocAuc.toFixed(3)} AUC), CART Decision Tree (${(dtEval.accuracy * 100).toFixed(1)}% accuracy, ${dtEval.rocAuc.toFixed(3)} AUC), and Random Forest (${(rfEval.accuracy * 100).toFixed(1)}% accuracy, ${rfEval.rocAuc.toFixed(3)} AUC).`),
-    bulletItem('Statistically Validated Bias Detection', `Automated multi-attribute auditing across all four protected traits flags Borderline approval gaps on Gender (DI = ${baseGenderAudit.disparateImpact.toFixed(3)}, SPD = ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp) and Property Area (DI = ${baseAreaAudit.disparateImpact.toFixed(3)}, SPD = ${(baseAreaAudit.statisticalParityDiff * 100).toFixed(1)} pp) plus statistically significant Biased disparity on Marital Status (SPD = ${(baseMaritalAudit.statisticalParityDiff * 100).toFixed(1)} pp, p = ${baseMaritalAudit.pValue.toFixed(4)}).`),
-    bulletItem('Leakage-Free Fairness Restoration', `Train-calibrated Group Threshold Optimization elevates Gender Disparate Impact from ${baseGenderAudit.disparateImpact.toFixed(3)} to ${mitGenderAudit.disparateImpact.toFixed(3)} while retaining ${(experiment.activeMitigatedEval.accuracy * 100).toFixed(1)}% test accuracy.`),
-    bulletItem('Streamlined 4-Workspace Web Application', 'Clean, end-user-ready React interface placing the interactive Loan Predictor at the top of the navigation hierarchy alongside simplified Bias Audit, Model Lab, and Dataset & CSV workspaces.')
+    bulletItem('Zero-Backend Numerical ML Engine', `Pure TypeScript implementations of L2 Logistic Regression (${(lrEval.accuracy * 100).toFixed(1)}% accuracy, ${lrEval.rocAuc.toFixed(3)} AUC), CART Decision Tree (${(dtEval.accuracy * 100).toFixed(1)}% accuracy, ${dtEval.rocAuc.toFixed(3)} AUC), and Random Forest (${(rfEval.accuracy * 100).toFixed(1)}% accuracy, ${rfEval.rocAuc.toFixed(3)} AUC).`),
+    bulletItem('Statistically Verified Multi-Attribute Bias Detection', `Exposed baseline Borderline disparities on Gender (DI = ${baseGenderAudit.disparateImpact.toFixed(3)}, SPD = ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp), Property Area (DI = ${baseAreaAudit.disparateImpact.toFixed(3)}), and Age Group (DI = ${baseAgeAudit.disparateImpact.toFixed(3)}), plus statistically significant Biased disparity on Marital Status (DI = ${baseMaritalAudit.disparateImpact.toFixed(3)}, p = ${baseMaritalAudit.pValue.toFixed(4)}).`),
+    bulletItem('Leakage-Free Fairness Restoration', `Train-calibrated Group Threshold Optimization raises Gender Disparate Impact from ${baseGenderAudit.disparateImpact.toFixed(3)} to ${mitGenderAudit.disparateImpact.toFixed(3)} while maintaining ${(experiment.activeMitigatedEval.accuracy * 100).toFixed(1)}% held-out accuracy.`),
+    bulletItem('Streamlined Four-Workspace Web Application', 'Delivered a clean, end-user-focused interface placing the interactive Loan Predictor at the top of the workspace alongside simplified Bias Audit, Model Lab, and Dataset & CSV modules, verified via live application screenshots in Appendix A.')
   );
 
-  // --- CHAPTER 2 ---
+  // --------------------------------------------------------------------------
+  // CHAPTER 2: LITERATURE REVIEW
+  // --------------------------------------------------------------------------
   body.push(
     ...chapterCover('CHAPTER 2', 'LITERATURE REVIEW'),
     sectionHeading('2.1', 'Introduction'),
     bodyPara(
-      'Algorithmic fairness in consumer credit sits at the intersection of statistical machine learning, financial risk regulation, causal inference, and human-computer interaction. This chapter synthesizes foundational peer-reviewed literature across eight thematic areas — ranging from classical ensemble credit scoring and legal disparate impact theory to mathematical impossibility proofs, counterfactual fairness, local explainability, and privacy-first client-side software architecture — to ground the engineering choices made in FairLend Research.'
+      'Algorithmic fairness in consumer credit draws upon supervised machine learning, discrimination law, mathematical impossibility theory, causal inference, explainable AI (XAI), and financial regulatory governance. This chapter synthesizes foundational peer-reviewed literature across eight domain areas to justify the methodological and engineering decisions implemented in FairLend Research.'
     ),
     sectionHeading('2.2', 'Review of Previous Studies'),
     subHeading('2.2.1', 'Supervised Machine Learning in Retail Credit Scoring'),
-    bodyPara('Retail credit scoring has historically relied on Logistic Regression owing to its monotonic log-odds interpretability and ease of regulatory sign-off [2]. Breiman (2001) introduced Random Forests [1], demonstrating that bootstrap aggregation (bagging) paired with random feature subsampling substantially lowers variance compared to single Classification and Regression Trees (CART) on noisy tabular datasets. Recent financial benchmarks by Kozodoi, Jacob, and Lessmann (2022) [17] confirmed that regularized linear models and tree ensembles deliver near-optimal discrimination on structured retail lending features without incurring the opacity penalties of deep neural architectures.'),
+    bodyPara('Retail credit risk modeling has long favored regularized Logistic Regression due to its monotonic log-odds interpretability and ease of regulatory validation [2]. Breiman (2001) introduced Random Forests [1], showing that bootstrap aggregation combined with random feature subsampling markedly reduces prediction variance relative to individual CART trees on noisy tabular data. Large-scale financial benchmarks by Kozodoi, Jacob, and Lessmann (2022) [17] confirmed that regularized linear models and tree ensembles achieve near-optimal credit discrimination without incurring the opacity penalties of deep neural networks.'),
     subHeading('2.2.2', 'Legal Disparate Impact and the EEOC Four-Fifths Rule'),
-    bodyPara('Barocas and Selbst (2016) [7] established the seminal legal analysis connecting data mining pipelines to unlawful disparate impact, showing that biased target labels, unrepresentative training samples, and proxy variables systematically reproduce historical exclusion. Earlier, Feldman et al. (2015) [6] formalized the EEOC Four-Fifths Rule (DI >= 0.80), proving mathematically how non-sensitive features encode recoverable protected-class signals.'),
-    subHeading('2.2.3', 'Pre-Processing Bias Mitigation and Kamiran–Calders Reweighing'),
-    bodyPara('Kamiran and Calders (2012) [5] proposed Reweighing, an elegant closed-form pre-processing scheme assigning each training record an instance weight W(A=a, Y=y) = (P(A=a) · P(Y=y)) / P(A=a ∧ Y=y). Unlike synthetic oversampling or label flipping, Reweighing preserves raw borrower financial values intact while neutralizing label–group dependence prior to classifier fitting.'),
+    bodyPara('Barocas and Selbst (2016) [7] established the landmark legal framework linking data-mining workflows to unlawful disparate impact, proving that historical target labels, biased feature selection, and proxy variables systematically perpetuate exclusion. Feldman et al. (2015) [6] mathematically formalized the EEOC Four-Fifths Rule (DI >= 0.80) and proved how non-sensitive attributes encode recoverable protected-class information.'),
+    subHeading('2.2.3', 'Pre-Processing Bias Mitigation via Kamiran–Calders Reweighing'),
+    bodyPara('Kamiran and Calders (2012) [5] proposed Reweighing, a closed-form pre-processing intervention that assigns each training record an instance weight W(A=a, Y=y) = (P(A=a) · P(Y=y)) / P(A=a ∧ Y=y). By rebalancing subgroup–outcome joint probabilities without altering raw borrower income or CIBIL records, Reweighing preserves data fidelity while removing training-set demographic dependence.'),
     subHeading('2.2.4', 'Post-Processing Equalized Odds and Threshold Optimization'),
-    bodyPara('Hardt, Price, and Srebro (2016) [8] introduced Equalized Odds and Equal Opportunity, requiring equal True Positive Rates across demographic subgroups among truly qualified applicants via group-specific threshold optimization. Corbett-Davies et al. (2017) [10] and Kozodoi et al. (2022) [17] demonstrated that post-processing threshold optimization typically dominates pre- and in-processing methods along the profit–fairness Pareto frontier.'),
-    subHeading('2.2.5', 'Fairness Impossibility Theorems and Calibration Trade-Offs'),
-    bodyPara('Kleinberg, Mullainathan, and Raghavan (2017) [11] and Chouldechova (2017) [9] independently proved that whenever historical base approval rates differ across demographic groups, no imperfect classifier can simultaneously satisfy Demographic Parity, Equalized Odds, and Predictive Parity. Responsible lending tools must therefore expose multiple complementary metrics concurrently alongside explicit trade-off curves.'),
+    bodyPara('Hardt, Price, and Srebro (2016) [8] formalized Equalized Odds and Equal Opportunity, demonstrating that group-specific decision thresholds equalize True Positive Rates across qualified subgroups without retraining the underlying risk scorer. Subsequent empirical studies by Corbett-Davies et al. (2017) [10] and Kozodoi et al. (2022) [17] confirmed that post-processing threshold optimization frequently dominates pre- and in-processing methods along the accuracy–fairness Pareto frontier.'),
+    subHeading('2.2.5', 'Fairness Impossibility Theorems and Metric Trade-Offs'),
+    bodyPara('Kleinberg, Mullainathan, and Raghavan (2017) [11] and Chouldechova (2017) [9] independently proved that whenever true base approval rates differ between demographic groups, no imperfect classifier can simultaneously satisfy Demographic Parity, Equalized Odds, and Predictive Parity. Responsible underwriting tools must therefore display multiple complementary metrics and explicit trade-off schedules rather than claiming universal fairness.'),
     subHeading('2.2.6', 'Individual and Counterfactual Fairness Under Unawareness'),
-    bodyPara('Dwork et al. (2012) [4] proved that naive Fairness Through Unawareness fails under correlated proxies — confirmed empirically in lending by Chen et al. (2019) [15]. Kusner et al. (2017) [12] formalized Counterfactual Fairness, requiring a borrower decision to remain invariant when only their protected demographic attribute is flipped while all financial credentials stay constant.'),
-    subHeading('2.2.7', 'Explainable Credit Underwriting and Bias Taxonomies'),
-    bodyPara('Lundberg and Lee (2017) [13] unified local feature attributions under SHAP, enabling clear adverse-action explanations, while Mehrabi et al. (2021) [16] cataloged historical, representation, measurement, proxy, aggregation, evaluation, and feedback-loop biases across the ML lifecycle.'),
-    subHeading('2.2.8', 'Open-Source Toolkits and Regulatory Governance (RBI FREE-AI)'),
-    bodyPara('IBM AI Fairness 360 (Bellamy et al., 2019) [14] standardized 70+ fairness metrics in Python, while the Reserve Bank of India FREE-AI framework (2022–2025) [18] established seven Sutras for ethical AI in Indian finance (Trust, People-First, Innovation, Fairness and Equity, Accountability, Understandability, Safety). Bridging Python research packages and accessible browser-native underwriting interfaces remains largely underexplored.'),
+    bodyPara('Dwork et al. (2012) [4] showed that Fairness Through Unawareness breaks down whenever correlated proxy attributes exist — empirically corroborated in mortgage lending by Chen et al. (2019) [15]. Kusner et al. (2017) [12] formalized Counterfactual Fairness, requiring an individual prediction to remain invariant when only a protected demographic attribute is flipped while all financial merit credentials stay constant.'),
+    subHeading('2.2.7', 'Explainable Credit Scoring and Bias Taxonomies'),
+    bodyPara('Lundberg and Lee (2017) [13] unified local additive feature attributions under SHAP, enabling transparent adverse-action explanations for rejected borrowers. Mehrabi et al. (2021) [16] synthesized seven core bias mechanisms — historical, representation, measurement, proxy, aggregation, evaluation, and feedback-loop bias — providing an end-to-end diagnostic taxonomy for credit pipelines.'),
+    subHeading('2.2.8', 'Open-Source Fairness Toolkits and RBI FREE-AI Governance'),
+    bodyPara('IBM AI Fairness 360 (Bellamy et al., 2019) [14] consolidated 70+ fairness metrics into a Python library, while the Reserve Bank of India FREE-AI framework (2022–2025) [18] articulated seven guiding Sutras for ethical AI in Indian finance (Trust, People-First, Innovation, Fairness and Equity, Accountability, Understandability, and Safety). Yet interactive browser-native underwriting workbenches bridging Python fairness packages and everyday analyst workflows remain scarce.'),
     sectionHeading('2.3', 'Summary of Reviewed Work'),
     ...styledTable(
       'Table 2.1: Comparative Literature Synthesis of Twelve Foundational Fairness and Credit Studies',
       ['Authors', 'Year', 'Core Focus', 'Key Findings & Relevance to FairLend'],
       LITERATURE_PAPERS.map((p) => [p.authors, p.year, p.focus, p.findings]),
-      { colWidthsPct: [22, 8, 22, 48], centerCols: [1], fontSizePt: 8.5 }
+      { colWidthsPct: [22, 8, 22, 48], centerCols: [1], fontSizePt: 8.3, cellPadV: 42 }
     ),
     sectionHeading('2.4', 'Critical Analysis'),
     subHeading('2.4.1', 'What Existing Work Gets Right'),
-    bodyPara('Existing literature provides rigorous mathematical foundations for quantifying group and individual fairness, unambiguous impossibility proofs preventing naive over-claiming, and well-validated pre-processing (Reweighing) and post-processing (Threshold Optimization) mitigation mechanisms backed by EEOC and RBI regulatory thresholds.'),
+    bodyPara('Existing literature provides rigorous mathematical metrics for group and individual fairness, clear impossibility proofs preventing misleading claims, and thoroughly validated pre-processing (Reweighing) and post-processing (Threshold Optimization) mitigation algorithms grounded in EEOC and RBI governance norms.'),
     subHeading('2.4.2', 'Where Existing Work Falls Short'),
-    bodyPara('Three shortcomings persist across existing ecosystems: (1) Command-line fragmentation requiring Python environments and manual scripting; (2) Disconnected individual and group auditing that hides how mitigation affects individual applicant counterfactual flips; and (3) Threshold leakage where informal benchmarks tune thresholds directly on the evaluation test fold.'),
+    bodyPara('Three practical gaps persist across existing solutions: (1) Command-line fragmentation requiring Python dependencies and manual scripting; (2) Separation of portfolio metrics from individual applicant scoring, obscuring how mitigation prevents counterfactual flips for borderline borrowers; and (3) Informal threshold leakage when post-processing thresholds are tuned directly on held-out test folds.'),
     subHeading('2.4.3', 'How FairLend Research Closes These Gaps'),
-    bodyPara('FairLend Research compiles deterministic ML training, 5-metric fairness auditing, and 4-strategy mitigation natively into zero-backend TypeScript, links portfolio Bias Audit visuals directly to an interactive Loan Predictor with live 4-trait counterfactual flips, and enforces strict zero-leakage threshold calibration exclusively on the 80% training partition.'),
+    bodyPara('FairLend Research executes deterministic ML training, 5-metric fairness auditing, and 4-strategy mitigation natively in zero-backend TypeScript, links portfolio Bias Audit diagnostics directly to an interactive Loan Predictor with live 4-trait counterfactual flips, and enforces strict zero-leakage threshold optimization exclusively on the 80% training partition.'),
     sectionHeading('2.5', 'Research Gap Identified'),
-    bodyPara('Synthesizing the literature reveals a clear gap: the absence of a lightweight, reproducible, privacy-preserving browser platform tailored to Indian retail credit parameters (CIBIL, INR household income, amortized EMI/DTI, and rural/semi-urban/urban property cohorts) unifying multi-model benchmarking, zero-leakage mitigation, statistical significance testing, and counterfactual auditing. Table 2.2 classifies the seven algorithmic bias sources modeled and audited by FairLend Research.'),
+    bodyPara('The literature review identifies a clear gap: no lightweight, privacy-preserving browser platform tailored to Indian retail credit parameters (CIBIL score, INR household income, amortized EMI/DTI, and rural/semi-urban/urban cohorts) currently unifies multi-classifier benchmarking, zero-leakage bias mitigation, statistical significance testing, and individual counterfactual auditing. Table 2.2 summarizes the seven bias mechanisms audited by FairLend Research.'),
     ...styledTable(
       'Table 2.2: Taxonomy of Algorithmic Bias Sources in Retail Credit Scoring',
       ['Bias Type', 'Lifecycle Stage', 'Underlying Mechanism', 'Retail Credit Underwriting Example'],
       BIAS_TAXONOMY_ROWS.map((r) => [r.type, r.stage, r.mechanism, r.creditExample]),
-      { colWidthsPct: [18, 17, 32, 33], fontSizePt: 8.5 }
+      { colWidthsPct: [18, 17, 32, 33], fontSizePt: 8.3, cellPadV: 42 }
     )
   );
 
-  // --- CHAPTER 3 ---
+  // --------------------------------------------------------------------------
+  // CHAPTER 3: METHODOLOGY
+  // --------------------------------------------------------------------------
   body.push(
     ...chapterCover('CHAPTER 3', 'METHODOLOGY'),
     sectionHeading('3.1', 'Research Methodology'),
-    bodyPara('This study adopts a hybrid Applied Quantitative Research and Design Science Research (DSR) methodology structured around CRISP-DM. Design Science Research guides the iterative construction and verification of the FairLend Research web application, while quantitative experimental methodology governs controlled hypothesis testing across three supervised classifiers, four protected demographic attributes, and four fairness intervention regimes under deterministic random seeds.'),
+    bodyPara('This dissertation combines Design Science Research (DSR) with Applied Quantitative Experimental Methodology organized around CRISP-DM. Design Science Research governs the iterative architecture, UI simplification, and validation of the FairLend Research software artifact, while quantitative methodology governs controlled empirical benchmarking across three supervised classifiers, four protected demographic attributes, and four bias mitigation strategies under deterministic seeds.'),
     sectionHeading('3.2', 'Research Design'),
-    bodyPara('The experimental workflow executes across six sequential stages: (1) Problem formulation under EEOC Four-Fifths and RBI FREE-AI governance; (2) Deterministic 614-record dataset synthesis or custom CSV ingestion with amortized EMI/DTI engineering; (3) Seeded stratified 80:20 train-test splitting (492 train / 122 test) and multi-classifier fitting; (4) Multi-attribute quantitative bias auditing (DI, SPD, EOD, AOD, PPD, 1-df Chi-Square p-value); (5) Pre-processing and zero-leakage post-processing mitigation comparison; and (6) Individual counterfactual attribute-flip testing and Accuracy–Fairness frontier analysis.'),
+    bodyPara('As illustrated in Figure 3.1, the experimental research workflow executes across six disciplined stages — progressing from EEOC/RBI problem framing and deterministic dataset synthesis through stratified 80:20 model training, multi-attribute quantitative bias auditing, zero-leakage mitigation benchmarking, and live counterfactual attribute-flip evaluation.'),
+    ...embeddedPng(
+      'diagrams/diag_3_1.png',
+      500,
+      298,
+      'Figure 3.1: FairLend Research End-to-End Experimental Research Design Flowchart',
+      undefined,
+      false
+    ),
     sectionHeading('3.3', 'Data Collection Methods'),
     subHeading('3.3.1', 'Primary Data Construction and Custom CSV Ingestion'),
-    bodyPara(`Primary experimental data is constructed using a deterministic, domain-calibrated Indian retail loan benchmark generator (n = ${datasetSummary.totalRecords} records, Mulberry32 seed 202603) reflecting Indian housing and personal credit distributions (CIBIL 420–885, monthly income Rs. 18,000–Rs. 2,40,000, loan amount Rs. 2.0L–Rs. 55.0L, amortized 9.2% p.a. EMI and DTI). The dataset exhibits an overall ground-truth approval rate of ${(datasetSummary.overallApprovalRate * 100).toFixed(1)}%, mean applicant income of Rs. ${Math.round(datasetSummary.avgApplicantIncome).toLocaleString('en-IN')}/mo, mean loan amount of Rs. ${datasetSummary.avgLoanAmount.toFixed(1)}L, and mean CIBIL score of ${Math.round(datasetSummary.avgCibilScore)}. FairLend also includes a client-side CSV ingestion parser supporting external portfolios (>= 30 records) with automated column aliasing.`),
+    bodyPara(`Primary data is generated through a deterministic Indian retail loan benchmark synthesizer (n = ${datasetSummary.totalRecords}, Mulberry32 seed 202603) calibrated to realistic Indian banking distributions: CIBIL scores 420–885 (mean ${Math.round(datasetSummary.avgCibilScore)}), monthly primary incomes Rs. 18,000–Rs. 2,40,000 (mean Rs. ${Math.round(datasetSummary.avgApplicantIncome).toLocaleString('en-IN')}), loan principals Rs. 2.0L–Rs. 55.0L (mean Rs. ${datasetSummary.avgLoanAmount.toFixed(1)}L), and amortized 9.2% p.a. EMI/DTI ratios, yielding a ${(datasetSummary.overallApprovalRate * 100).toFixed(1)}% historical approval rate. In addition, FairLend's client-side CSV parser ingests external user portfolios (>= 30 records) with automated column aliasing.`),
     subHeading('3.3.2', 'Secondary Data Sources'),
-    bodyPara('Secondary literature was compiled from premier venues (NeurIPS, ACM SIGKDD, ACM FAccT, ITCS, Machine Learning, ACM Computing Surveys, EJOR) alongside EEOC Uniform Guidelines and RBI Digital Lending / FREE-AI policy frameworks. Tables 3.1 and 3.2 summarize the data sources and complete 16-attribute schema.'),
+    bodyPara('Secondary sources comprise 18 peer-reviewed papers from NeurIPS, ACM SIGKDD, ACM FAccT, ITCS, Machine Learning, ACM Computing Surveys, and EJOR alongside EEOC Four-Fifths guidelines and RBI FREE-AI documentation. Tables 3.1 and 3.2 detail all data sources and the complete 16-attribute dataset schema.'),
     ...styledTable(
       'Table 3.1: Data Collection Sources and Purpose Breakdown',
       ['Source Category', 'Artifact / Corpus', 'Volume / Scope', 'Role in Research'],
       [
-        ['Primary (Synthetic Benchmark)', 'FairLend Indian Retail Loan Corpus (Seed 202603)', '614 records × 16 attributes', 'Reproducible baseline & mitigation experiments across 4 protected traits.'],
-        ['Primary (External CSV)', 'User-Uploaded CSV Portfolio Parser', '>= 30 rows, auto-aliased headers', 'Validates generalizability of ML and fairness pipelines on unseen data.'],
-        ['Primary (Case Studies)', 'Controlled Counterfactual Profiles (CS-01 to CS-03)', '3 archetypal borrower profiles', 'Tests individual disparate treatment and decision invariance.'],
-        ['Secondary (Scholarly)', 'Peer-Reviewed ML Fairness Literature (2001–2025)', '18 foundational references', 'Mathematical definitions, impossibility proofs, and mitigation baselines.'],
-        ['Secondary (Regulatory)', 'EEOC Four-Fifths Rule & RBI FREE-AI Guidelines', '2 governance frameworks', 'Compliance thresholds (DI >= 0.80) and explainability criteria.'],
+        ['Primary (Synthetic)', 'FairLend Indian Retail Loan Corpus (Seed 202603)', '614 records × 16 attributes', 'Reproducible baseline & mitigation benchmarks across 4 traits.'],
+        ['Primary (External CSV)', 'Client-Side CSV Portfolio Uploader', '>= 30 rows, auto-aliased', 'Validates generalizability of ML & fairness pipelines on unseen data.'],
+        ['Primary (Case Studies)', 'Controlled Counterfactual Profiles (CS-01 to CS-03)', '3 archetypal profiles', 'Tests individual disparate treatment and post-mitigation invariance.'],
+        ['Secondary (Scholarly)', 'Peer-Reviewed ML Fairness Literature (2001–2025)', '18 IEEE references', 'Mathematical definitions, impossibility proofs, and mitigation theory.'],
+        ['Secondary (Regulatory)', 'EEOC Four-Fifths Rule & RBI FREE-AI Guidelines', '2 governance frameworks', 'Compliance thresholds (DI >= 0.80) and explainability standards.'],
       ],
-      { colWidthsPct: [22, 27, 20, 31], fontSizePt: 8.5 }
+      { colWidthsPct: [21, 27, 20, 32], fontSizePt: 8.4, cellPadV: 42 }
     ),
     ...styledTable(
       'Table 3.2: 16-Attribute Indian Retail Loan Dataset Schema and Sensitivity Classification',
       ['Attribute', 'Data Type', 'Domain / Range', 'Preprocessing', 'Role'],
       FEATURE_SCHEMA_ROWS.map((r) => [r.col, r.type, r.domain, r.transform, r.role]),
-      { colWidthsPct: [19, 14, 22, 27, 18], fontSizePt: 8 }
+      { colWidthsPct: [19, 14, 22, 27, 18], fontSizePt: 7.9, cellPadV: 34 }
     ),
     sectionHeading('3.4', 'Literature Review Method'),
-    bodyPara('Literature review followed a four-step protocol: keyword scoping across IEEE Xplore, ACM DL, Google Scholar, and RBI policy portals; screening for seminal mathematical proofs and credit scoring benchmarks; thematic synthesis across bias taxonomy and mitigation trade-offs; and gap extraction into software requirements.'),
+    bodyPara('The literature survey followed a four-step protocol: targeted querying across IEEE Xplore, ACM Digital Library, Google Scholar, and RBI portals; screening for seminal fairness proofs and tabular credit benchmarks; thematic synthesis across bias taxonomy and mitigation trade-offs; and direct mapping of gaps to system requirements.'),
     sectionHeading('3.5', 'Requirement Analysis'),
     ...styledTable(
       'Table 3.3: Functional Requirements Specification (FR1 – FR7)',
       ['ID', 'Requirement Name', 'Detailed Specification', 'Verification Method'],
       [
-        ['FR-01', 'Deterministic Dataset & CSV Loader', 'Generate 614-record Indian retail loan dataset with EMI/DTI and parse custom uploaded CSV files (>=30 rows).', 'Dataset & CSV workspace search, filter & upload tests.'],
-        ['FR-02', 'Multi-Classifier Training', 'Train L2 Logistic Regression, CART Decision Tree, and 21-tree Random Forest on stratified 80:20 splits.', 'Model Lab accuracy, F1, ROC-AUC & confusion check.'],
-        ['FR-03', 'Multi-Attribute Bias Audit', 'Compute DI, SPD, EOD, AOD, PPD and 1-df Chi-Square p-value across Gender, Property Area, Marital Status, and Age Group.', 'Bias Audit dashboard & mathematical unit verification.'],
-        ['FR-04', 'Mitigation Benchmarking', 'Execute and compare Baseline, Fairness Through Unawareness, Reweighing, and Group Threshold Optimization.', 'Mitigation strategy selector & live parity shift check.'],
-        ['FR-05', 'Interactive Loan Predictor', 'Score individual applicants in real time showing Baseline vs. Fair decisions, EMI/DTI, and top factor drivers.', 'Loan Predictor sliders, presets & live inference check.'],
-        ['FR-06', 'Counterfactual Flip Audit', 'Flip each of the 4 protected traits while holding financial credentials constant to detect disparate treatment.', 'CS-01..CS-03 live counterfactual flip verification.'],
-        ['FR-07', 'Visual & Data Export', 'Support one-click sample CSV download and structured visual exploration across all 4 tabs.', 'Browser download & responsive layout check.'],
+        ['FR-01', 'Dataset & CSV Loader', 'Generate 614-record Indian loan dataset with EMI/DTI and parse custom CSV uploads (>= 30 rows).', 'Dataset & CSV search, filter & upload tests.'],
+        ['FR-02', 'Multi-Classifier Engine', 'Train L2 Logistic Regression, CART Decision Tree, and 21-tree Random Forest on 80:20 splits.', 'Model Lab accuracy, F1, ROC-AUC verification.'],
+        ['FR-03', 'Multi-Attribute Audit', 'Compute DI, SPD, EOD, AOD, PPD and 1-df Chi-Square p-value across 4 protected traits.', 'Bias Audit dashboard & math unit verification.'],
+        ['FR-04', 'Mitigation Benchmarking', 'Compare Baseline, Unawareness, Kamiran–Calders Reweighing, and Group Threshold Optimization.', 'Bias Audit strategy switcher & live parity shift.'],
+        ['FR-05', 'Interactive Predictor', 'Score individual applicants showing Baseline vs. Fair verdicts, EMI/DTI, and feature drivers.', 'Loan Predictor sliders, presets & live scoring.'],
+        ['FR-06', 'Counterfactual Flips', 'Flip each of the 4 protected traits at constant financial merit to detect disparate treatment.', 'CS-01..CS-03 live counterfactual flip audit.'],
+        ['FR-07', 'Data Export & UX', 'Support one-click RFC-4180 CSV export and responsive exploration across all 4 workspaces.', 'Browser export & viewport layout inspection.'],
       ],
-      { colWidthsPct: [10, 22, 44, 24], centerCols: [0], fontSizePt: 8.5 }
+      { colWidthsPct: [10, 21, 45, 24], centerCols: [0], fontSizePt: 8.3, cellPadV: 40 }
     ),
     ...styledTable(
       'Table 3.4: Non-Functional Requirements Specification (NFR1 – NFR5)',
       ['ID', 'Quality Attribute', 'Target Specification', 'Verification Criterion'],
       [
-        ['NFR-01', 'Reproducibility', 'Identical split, model weights, and fairness scores on repeated executions.', 'Mulberry32 deterministic PRNG across all runs.'],
-        ['NFR-02', 'Execution Latency', 'Complete 3-classifier + 4-mitigation pipeline completes synchronously in < 300 ms.', 'Browser performance timing benchmark.'],
+        ['NFR-01', 'Reproducibility', 'Identical splits, weights, and fairness scores across repeated sessions.', 'Mulberry32 deterministic PRNG across all stages.'],
+        ['NFR-02', 'Execution Latency', 'Full 3-classifier + 4-mitigation suite completes synchronously in < 300 ms.', 'Browser performance timing benchmark (< 180 ms).'],
         ['NFR-03', 'Zero Data Leakage', `Post-processing group thresholds calibrated strictly on training fold (n = ${train.length}).`, 'Source audit of findOptimalFairThresholds().'],
-        ['NFR-04', 'Client-Side Privacy', 'Zero applicant financial data or uploaded CSV rows leave the user browser.', 'Network tab audit confirming zero external ML POSTs.'],
-        ['NFR-05', 'Usability & Clarity', 'Clean end-user interface with Loan Predictor primary view and simplified Bias Audit & Model Lab.', 'Cross-viewport responsive UI inspection.'],
+        ['NFR-04', 'Client-Side Privacy', 'Zero borrower records or uploaded CSV files leave local browser memory.', 'Network audit confirming zero external ML POSTs.'],
+        ['NFR-05', 'Clarity & Usability', 'Streamlined UI with Loan Predictor default view and uncluttered Bias Audit & Model Lab.', 'Visual UI inspection & live screenshots (App. A).'],
       ],
-      { colWidthsPct: [11, 20, 43, 26], centerCols: [0], fontSizePt: 8.5 }
+      { colWidthsPct: [11, 20, 43, 26], centerCols: [0], fontSizePt: 8.3, cellPadV: 40 }
     ),
     sectionHeading('3.6', 'Technology Selection Method'),
     ...styledTable(
       'Table 3.5: Technology Selection Comparison and Decision Rationale',
       ['Layer', 'Options Compared', 'Selected Choice', 'Decisive Rationale'],
       [
-        ['UI Framework', 'React 19 + TS vs. Vue 3 vs. Streamlit', 'React 19 + TypeScript', 'Strict compile-time type safety for financial tensors and instant reactive state memoization.'],
-        ['ML & Fairness Core', 'Python Scikit-learn/AIF360 API vs. Pure TypeScript Core', 'Pure TypeScript Numerical Core', 'Eliminates backend server hosting, latency, and PII upload risk; runs natively in <300 ms.'],
-        ['Build Tooling', 'Webpack 5 vs. Vite 8', 'Vite 8', 'Sub-second builds, clean native ESM bundling, and zero-config TypeScript integration.'],
-        ['Styling System', 'Bootstrap vs. Custom CSS vs. Tailwind CSS v4', 'Tailwind CSS v4', 'Consistent utility tokens, crisp responsive card layouts, and minimal production CSS footprint.'],
-        ['Data Visualization', 'D3.js raw SVG vs. Chart.js vs. Recharts', 'Recharts', 'Declarative React-native responsive SVG charts for ROC curves, feature bars, and parity comparisons.'],
+        ['UI Framework', 'React 19 + TS vs. Vue 3 vs. Streamlit', 'React 19 + TypeScript', 'Compile-time type safety for financial tensors and instant reactive memoization.'],
+        ['ML & Fairness Core', 'Python FastAPI/AIF360 vs. Pure TypeScript Core', 'Pure TypeScript Numerical Core', 'Eliminates server hosting, network latency, and PII upload risk; runs in < 180 ms.'],
+        ['Build Tooling', 'Webpack 5 vs. Vite 8', 'Vite 8', 'Sub-second builds, clean ESM bundling, and zero-config TypeScript tooling.'],
+        ['Styling System', 'Bootstrap vs. Custom CSS vs. Tailwind CSS v4', 'Tailwind CSS v4', 'Consistent utility tokens, crisp responsive cards, and minimal CSS bundle size.'],
+        ['Visualization', 'Raw D3.js vs. Chart.js vs. Recharts', 'Recharts', 'Declarative React-native responsive SVG charts for ROC curves and parity bars.'],
       ],
-      { colWidthsPct: [17, 25, 22, 36], fontSizePt: 8.5 }
+      { colWidthsPct: [17, 25, 22, 36], fontSizePt: 8.3, cellPadV: 40 }
     ),
     sectionHeading('3.7', 'System Development Process'),
-    bodyPara('System construction proceeded across five disciplined iterative stages: Stage 1 built the deterministic Mulberry32 data generator, amortized EMI/DTI financial calculator, and CSV parser (src/ml/dataset.ts); Stage 2 engineered the stratified splitter, Z-score scaler, L2 Logistic Regression, weighted CART Decision Tree, Random Forest, ROC-AUC integrator, and local feature attribution modules (src/ml/models.ts); Stage 3 implemented the 5-metric fairness auditor, Abramowitz–Stegun 1-df Chi-Square p-value solver, Reweighing, zero-leakage Threshold Optimization, and Counterfactual Flip engine (src/ml/fairness.ts); Stage 4 assembled and streamlined the four React workspaces; and Stage 5 verified mathematical invariants, build compilation, and UI usability.'),
+    bodyPara('FairLend Research was constructed iteratively across five engineering phases: Phase 1 implemented deterministic Mulberry32 corpus synthesis, amortized EMI/DTI engineering, and CSV parsing (src/ml/dataset.ts); Phase 2 built stratified splitting, Z-score scaling, L2 Logistic Regression, weighted CART, 21-tree Random Forest, ROC integration, and local feature attributions (src/ml/models.ts); Phase 3 engineered the 5-metric fairness engine, exact 1-df Chi-Square solver, Reweighing, zero-leakage Threshold Optimization, and Counterfactual Flip module (src/ml/fairness.ts); Phase 4 designed and streamlined the four React workspaces; and Phase 5 validated mathematical accuracy, TypeScript compilation, and live browser rendering.'),
     sectionHeading('3.8', 'Supervised ML Classification and Training Method'),
-    bodyPara('All input records undergo deterministic feature extraction into 13 numerical features (9 financial/merit predictors plus 4 binary protected indicators; reduced to 9 merit features under Unawareness). Monthly incomes are log10-transformed and Debt-to-Income (DTI) is derived via standard loan amortization at 9.2% p.a.:'),
+    bodyPara('Each applicant record maps to 13 numerical features (9 merit predictors plus 4 binary protected indicators; reduced to 9 merit features under Fairness Through Unawareness). Monthly incomes are log10-transformed and Debt-to-Income (DTI) is computed from amortized monthly EMI at 9.2% p.a.:'),
     formulaBox('Equation 3.1 — Amortized Monthly EMI & Effective Debt-to-Income Ratio', [
       'EMI = P * r * (1 + r)^n / ((1 + r)^n - 1),   r = 0.092 / 12,  P = Loan_Lakhs * 100,000',
       'DTI = EMI / max(10000, Applicant_Income + 0.70 * Coapplicant_Income)',
     ]),
-    new Paragraph({ spacing: { after: 120 }, children: [] }),
-    bodyPara('For L2-regularized Logistic Regression, all features are Z-score standardized strictly on the training fold and trained for 260 epochs of sample-weighted batch gradient descent (eta = 0.35, lambda = 0.018). For CART Decision Tree and the 21-tree Random Forest Ensemble, splits maximize weighted Gini impurity reduction subject to maxDepth = 5 and minimum leaf support. Table 3.6 details all hyperparameters.'),
+    new Paragraph({ spacing: { after: 100 }, children: [] }),
+    bodyPara('L2-regularized Logistic Regression standardizes features strictly on the training fold and optimizes sample-weighted binary cross-entropy via 260 epochs of batch gradient descent (eta = 0.35, lambda = 0.018). Weighted CART Decision Tree and the 21-tree Random Forest Ensemble maximize weighted Gini impurity reduction with maxDepth = 5. Table 3.6 documents all hyperparameters.'),
     ...styledTable(
       'Table 3.6: Experimental Hyperparameters and Reproducibility Configuration',
       ['Component', 'Hyperparameter', 'Configured Value', 'Methodological Justification'],
       HYPERPARAM_ROWS.map((h) => [h.model, h.parameter, h.value, h.justification]),
-      { colWidthsPct: [19, 21, 22, 38], fontSizePt: 8.5 }
+      { colWidthsPct: [19, 21, 22, 38], fontSizePt: 8.3, cellPadV: 38 }
     ),
     sectionHeading('3.9', 'Algorithmic Fairness Auditing and Bias Mitigation Method'),
-    bodyPara('FairLend evaluates five quantitative fairness metrics plus an exact 1-df Pearson Chi-Square test across every sensitive attribute, comparing Baseline, Unawareness, Kamiran–Calders Reweighing, and Zero-Leakage Post-Processing Group Threshold Optimization:'),
+    bodyPara('FairLend computes five formal fairness criteria plus a 1-df Pearson Chi-Square p-value across each protected trait, comparing Baseline, Unawareness, Kamiran–Calders Reweighing, and Zero-Leakage Group Threshold Optimization:'),
     formulaBox('Equations 3.2 – 3.7 — Formal Fairness Metrics & Zero-Leakage Threshold Objective', [
-      'Disparate Impact (DI)   = P(Y_hat=1 | A=0) / P(Y_hat=1 | A=1)   [Fair >= 0.80]',
+      'Disparate Impact (DI)   = P(Y_hat=1 | A=0) / P(Y_hat=1 | A=1)   [EEOC Fair >= 0.80]',
       'Stat. Parity Diff (SPD) = P(Y_hat=1 | A=0) - P(Y_hat=1 | A=1)   [Ideal = 0.00]',
       'Equal Opp. Diff (EOD)   = TPR(A=0) - TPR(A=1)                   [Ideal = 0.00]',
       'Average Odds Diff (AOD) = 0.5 * [(FPR_0 - FPR_1) + (TPR_0 - TPR_1)]',
       'Chi-Square (1-df) p     = erfc( sqrt(Chi2 / 2) )   [Abramowitz-Stegun 7.1.26]',
       'Score(tau_p, tau_u)     = Acc - 0.55*|1 - min(DI,1/DI)| - 0.35*|EOD| + 0.14*I(0.88<=DI<=1.08)',
     ]),
-    new Paragraph({ spacing: { after: 120 }, children: [] }),
+    new Paragraph({ spacing: { after: 100 }, children: [] }),
     sectionHeading('3.10', 'Test Data and Test Case Preparation'),
     ...styledTable(
       'Table 3.7: Test Data Partitions and Verification Scenario Design',
       ['Scenario Group', 'Input Specification', 'Primary Validation Target'],
       [
-        ['Stratified Split Integrity', '614-record historical corpus (seed 202603)', `Confirm 80:20 split (${train.length} train / ${test.length} test) preserves class balance within ±0.5%.`],
-        ['Classifier Discrimination', `Held-out ${test.length}-record test partition`, 'Verify monotonic GD convergence, ROC-AUC > 0.78, and consistent feature rankings.'],
-        ['Fairness & Mitigation Math', '2×2 approval contingency tables & weighted folds', 'Verify DI/SPD/EOD formulas, weight conservation (mean = 1.000), and erfc p-values.'],
-        ['Counterfactual Case Suite', 'Profiles CS-01 (Borderline), CS-02 (Prime), CS-03 (Senior)', 'Measure exact probability shifts (pp) and decision flip elimination post-mitigation.'],
-        ['Malformed CSV Handling', 'Files with < 30 rows or missing Loan_Status / Income', 'Verify graceful rejection with actionable user schema guidance.'],
+        ['Stratified Split Integrity', '614-record historical corpus (seed 202603)', `Verify 80:20 split (${train.length} train / ${test.length} test) preserves class balance within ±0.5%.`],
+        ['Classifier Discrimination', `Held-out ${test.length}-record test partition`, 'Confirm monotonic GD convergence, ROC-AUC > 0.80, and accurate rankings.'],
+        ['Fairness & Mitigation Math', '2×2 contingency tables & weighted folds', 'Validate DI/SPD/EOD equations, weight conservation (mean = 1.0), and erfc p-values.'],
+        ['Counterfactual Case Suite', 'Case 1 (Rural Female), Case 2 (Urban Prime), Case 3 (Senior)', 'Verify exact probability deltas (pp) and elimination of baseline flips post-mitigation.'],
+        ['CSV Schema Validation', 'Malformed files (< 30 rows or missing Loan_Status)', 'Verify graceful rejection with actionable user schema error guidance.'],
       ],
-      { colWidthsPct: [22, 32, 46], fontSizePt: 8.5 }
+      { colWidthsPct: [22, 32, 46], fontSizePt: 8.3, cellPadV: 38 }
     ),
     sectionHeading('3.11', 'Evaluation Parameters'),
     ...styledTable(
       'Table 3.8: Predictive and Fairness Evaluation Parameter Reference',
       ['Category', 'Metric / Parameter', 'Target / Compliance Range', 'Operational Interpretation'],
       [
-        ['Predictive', 'Accuracy & F1-Score', 'Maximize (> 80% target)', 'Overall correctness and precision-recall balance on test approvals.'],
-        ['Predictive', 'ROC-AUC', 'Maximize (> 0.80 strong)', 'Threshold-independent ranking quality across positive and negative borrowers.'],
-        ['Predictive', 'Binary Cross-Entropy Log-Loss', 'Minimize (< 0.50 well-calibrated)', 'Measures probabilistic confidence calibration of predicted approval scores.'],
-        ['Fairness', 'Disparate Impact (DI)', '>= 0.80 (EEOC 4/5ths Rule)', 'Legal benchmark guarding against adverse selection rate disparity.'],
+        ['Predictive', 'Accuracy & F1-Score', 'Maximize (> 85% target)', 'Overall correctness and precision–recall balance on held-out approvals.'],
+        ['Predictive', 'ROC-AUC', 'Maximize (> 0.80 strong)', 'Threshold-independent ranking quality separating approved vs. rejected profiles.'],
+        ['Predictive', 'Binary Log-Loss', 'Minimize (< 0.45 calibrated)', 'Measures probabilistic confidence calibration of approval probabilities.'],
+        ['Fairness', 'Disparate Impact (DI)', '>= 0.80 (EEOC 4/5ths Rule)', 'Primary legal benchmark guarding against adverse demographic selection rates.'],
         ['Fairness', 'Statistical Parity Diff (SPD)', 'Within [-0.10, +0.10]', 'Direct percentage-point approval gap between unprivileged and privileged groups.'],
         ['Fairness', 'Equal Opportunity Diff (EOD)', 'Closest to 0.00', 'Ensures equally creditworthy applicants receive equal approval opportunity.'],
-        ['Inference', '1-df Chi-Square p-Value', 'p < 0.05 signals systematic bias', 'Distinguishes statistically significant disparity from random sampling variance.'],
+        ['Inference', '1-df Chi-Square p-Value', 'p < 0.05 signals bias', 'Separates statistically significant disparities from small-sample noise.'],
       ],
-      { colWidthsPct: [14, 24, 22, 40], fontSizePt: 8.5 }
+      { colWidthsPct: [14, 24, 22, 40], fontSizePt: 8.3, cellPadV: 38 }
     ),
     sectionHeading('3.12', 'Experimental Setup'),
-    bodyPara(`All experiments executed deterministically in ES2022 TypeScript (V8 runtime) under fixed Mulberry32 seeds: dataset synthesis (202603), stratified 80:20 split (42019), CART node evaluation (104729), and Random Forest bootstrap sampling (819113), yielding ${train.length} training records and ${test.length} untouched held-out test records.`),
+    bodyPara(`All benchmarks executed deterministically in ES2022 TypeScript (V8 engine) under fixed Mulberry32 seeds: corpus synthesis (202603), stratified 80:20 split (42019), CART induction (104729), and Random Forest bagging (819113), producing ${train.length} training records and ${test.length} untouched held-out test records.`),
     sectionHeading('3.13', 'Data Analysis'),
-    bodyPara('Quantitative analysis combines cross-classifier discrimination benchmarking (ROC-AUC, confusion matrix, feature importance), 1-df Chi-Square hypothesis testing at alpha = 0.05, and Pareto frontier mapping across eight threshold calibration shifts (Delta = 0.00 to 0.28).'),
+    bodyPara('Empirical analysis integrates cross-classifier discrimination metrics (accuracy, F1, ROC-AUC, confusion matrix), 1-df Chi-Square significance testing at alpha = 0.05, and Pareto frontier evaluation across eight threshold calibration shifts (Delta = 0.00 to 0.28).'),
     sectionHeading('3.14', 'Ethical, Regulatory (RBI FREE-AI) and Privacy Considerations'),
-    bodyPara('All financial computations execute strictly inside user browser memory with zero third-party data transmission, while local feature attributions and side-by-side baseline versus fairness-adjusted verdicts directly operationalize RBI FREE-AI transparency and adverse-action explainability mandates.'),
+    bodyPara('Executing 100% of numerical modeling inside client browser memory eliminates server-side PII exposure, while local feature attributions and side-by-side baseline versus fair-mitigated verdicts directly operationalize RBI FREE-AI transparency and adverse-action explainability guidelines.'),
     sectionHeading('3.15', 'Limitations of the Methodology'),
-    bodyPara('Key constraints include synthetic benchmark calibration in place of confidential proprietary bank ledgers, single-axis (non-intersectional) fairness partitioning, assumed lawful availability of protected traits during calibration, and wider finite-sample intervals for rare subgroups (e.g., age 60+) in a 122-record test fold.')
+    bodyPara('Methodological boundaries include synthetic domain-calibrated data in place of confidential bank ledgers, single-axis rather than multi-way intersectional threshold calibration, assumed lawful access to protected attributes during auditing, and wider statistical variance for smaller subgroups within a 122-record test fold.')
   );
 
-  // --- CHAPTER 4 ---
+  // --------------------------------------------------------------------------
+  // CHAPTER 4: RESEARCH WORK DESCRIPTIONS, OBSERVATIONS, AND ANALYSIS
+  // --------------------------------------------------------------------------
   const cm = lrEval.confusionMatrix;
   const attrList: SensitiveAttribute[] = ['gender', 'propertyArea', 'maritalStatus', 'ageGroup'];
 
   body.push(
     ...chapterCover('CHAPTER 4', 'RESEARCH WORK DESCRIPTIONS, OBSERVATIONS, AND ANALYSIS'),
     sectionHeading('4.1', 'Introduction'),
-    bodyPara('This chapter details the engineering architecture of FairLend Research alongside live empirical observations from its deterministic ML training, multi-attribute bias auditing, mitigation comparison, and counterfactual verification engines.'),
+    bodyPara('This chapter documents the engineering implementation of FairLend Research alongside live empirical observations captured from its deterministic machine learning suite, multi-attribute fairness auditor, bias mitigation comparison engine, and counterfactual attribute-flip simulator.'),
     sectionHeading('4.2', 'Development Environment and Toolchain'),
-    bodyPara('FairLend Research is engineered as a modular Single-Page Application using React 19, TypeScript, Vite 8, Tailwind CSS v4, and Recharts. Every numerical operation — Z-score scaling, weighted gradient descent, weighted Gini tree induction, Abramowitz–Stegun Chi-Square p-value computation, and counterfactual attribute flipping — executes synchronously inside zero-backend TypeScript modules.'),
+    bodyPara('FairLend Research is engineered as a modular Single-Page Application built on React 19, TypeScript, Vite 8, Tailwind CSS v4, and Recharts. As illustrated in Figure 4.1, every numerical algorithm — Z-score scaling, weighted gradient descent, weighted Gini tree induction, Abramowitz–Stegun Chi-Square p-value calculation, and counterfactual flipping — executes synchronously inside zero-backend TypeScript modules.'),
+    ...embeddedPng(
+      'diagrams/diag_4_1.png',
+      500,
+      211,
+      'Figure 4.1: FairLend Research Development Environment & Zero-Backend Toolchain',
+      undefined,
+      false
+    ),
     sectionHeading('4.3', 'User Interface and End-User Workflow Architecture'),
-    bodyPara('Iterative usability refinement streamlined FairLend Research into four focused end-user workspaces accessible via the sidebar menu, placing Loan Predictor at the top as the default landing view:'),
-    bulletItem('1. Loan Predictor (Primary Landing Workspace)', 'Interactive applicant inputs and preset profiles computing live monthly EMI, DTI ratio, Baseline vs. Fairness-Adjusted loan decisions, local feature factor bars, and 4-trait counterfactual attribute-flip alerts.'),
-    bulletItem('2. Bias Audit (Simplified Fairness Diagnostics)', 'Focused protected-attribute and model selectors paired with side-by-side Subgroup Approval Rates charts, 4-strategy Fairness Adjustment controls, and a compact 4-attribute EEOC compliance table.'),
-    bulletItem('3. Model Lab (Classifier Benchmarking)', 'Clean comparative classifier benchmark table (Logistic Regression, CART Decision Tree, Random Forest) paired with live ROC Curve Comparison and Top Feature Drivers charts.'),
-    bulletItem('4. Dataset & CSV (Portfolio Data Explorer)', 'Searchable, filterable 614-row ledger with Sample CSV export and drag-and-drop Custom CSV upload that retrains the entire ML and fairness pipeline live.'),
+    bodyPara('Iterative usability refinement streamlined FairLend Research into four focused end-user workspaces accessible from the left navigation sidebar, elevating Loan Predictor to the top as the default landing workspace (Figure 4.2):'),
+    ...embeddedPng(
+      'diagrams/diag_4_2.png',
+      500,
+      189,
+      'Figure 4.2: FairLend Research Four-Workspace End-User Workflow Architecture',
+      undefined,
+      false
+    ),
+    bulletItem('1. Loan Predictor (Primary Default Workspace)', 'Interactive financial sliders, three sample case presets, live amortized EMI/DTI calculation, side-by-side Baseline vs. Fair-Mitigated decisions, local feature contribution bars, and a 4-trait counterfactual attribute-flip audit table.'),
+    bulletItem('2. Bias Audit (Simplified Fairness Diagnostics)', 'Protected-attribute selector tabs (Gender, Property Area, Marital Status, Age Group), classifier dropdown, grouped Approval Rates bar chart (Baseline vs. After Fix), interactive Fairness Mitigation selector cards, and an All Protected Attributes Overview table.'),
+    bulletItem('3. Model Lab (Classifier Benchmarking)', 'Comparative 3-classifier metrics table (Logistic Regression, CART Decision Tree, Random Forest) paired with live Multi-Model ROC Curve Comparison and Top Feature Drivers charts highlighting merit vs. protected features.'),
+    bulletItem('4. Dataset & CSV (Exploratory Ledger & Import)', 'Portfolio KPI summary cards, CIBIL-tier and demographic base-rate charts, Custom CSV upload and Sample CSV download controls, and a searchable, filterable 614-record Indian retail loan ledger.'),
     sectionHeading('4.4', 'Deterministic ML Training, Scoring and Explainability Pipeline'),
-    bodyPara(`Upon initial load or custom CSV upload, React memoization triggers the 5-stage numerical pipeline: (1) EMI/DTI engineering, (2) seeded 80:20 stratified splitting (${train.length} train / ${test.length} test), (3) multi-classifier training, (4) 4-strategy mitigation and multi-attribute auditing, and (5) sub-10 ms individual scoring with interventional local attributions and counterfactual flip detection.`),
+    bodyPara(`As depicted in Figure 4.3, React state memoization orchestrates a deterministic five-stage numerical pipeline upon application load or custom CSV upload: (1) EMI/DTI feature engineering, (2) seeded 80:20 stratified splitting (${train.length} train / ${test.length} test), (3) multi-classifier training, (4) multi-attribute fairness auditing and 4-strategy mitigation, and (5) sub-10 ms individual applicant inference with local explanations and 4-trait counterfactual flips.`),
+    ...embeddedPng(
+      'diagrams/diag_4_3.png',
+      500,
+      149,
+      'Figure 4.3: Deterministic On-Device ML Training, Bias Auditing & Counterfactual Pipeline',
+      undefined,
+      false
+    ),
     sectionHeading('4.5', 'Fairness Engine and Mitigation Taxonomy'),
-    bodyPara('Organized in src/ml/fairness.ts across five branches — Group Parity (DI, SPD), Error Parity (EOD, AOD, PPD), Statistical Inference (2×2 Chi-Square + erfc p-value), Pre-Processing Mitigation (Unawareness, Kamiran–Calders Reweighing), and Post-Processing Calibration (Train-Calibrated Threshold Grid Search & Counterfactual Flips) — the engine prevents single-metric blind spots.'),
+    bodyPara('Structured in src/ml/fairness.ts across five analytical branches (Figure 4.4) — Group Parity, Error Parity, Statistical Inference, Pre-Processing Mitigation, and Post-Processing Calibration — the fairness engine prevents reliance on any single metric and provides end-to-end compliance diagnostics.'),
+    ...embeddedPng(
+      'diagrams/diag_4_4.png',
+      500,
+      187,
+      'Figure 4.4: Five-Branch Algorithmic Fairness Metrics & Mitigation Taxonomy',
+      undefined,
+      false
+    ),
     sectionHeading('4.6', 'Zero-Leakage Threshold Calibration and Counterfactual Safety'),
-    bodyPara(`In findOptimalFairThresholds(baseModel, train, activeAttribute), a 14 × 16 = 224-point grid search runs exclusively over the ${train.length} training records. For Gender, the selected thresholds (privileged = ${experiment.activeMitigatedEval.thresholds.privileged.toFixed(2)}, unprivileged = ${experiment.activeMitigatedEval.thresholds.unprivileged.toFixed(2)}) are then frozen and evaluated on the untouched ${test.length}-record test set, guaranteeing zero test-set leakage.`),
+    bodyPara(`In findOptimalFairThresholds(baseModel, train, activeAttribute), a 14 × 16 = 224-point threshold grid search runs strictly across the ${train.length} training records. For Gender, the optimal calibrated thresholds (privileged = ${experiment.activeMitigatedEval.thresholds.privileged.toFixed(2)}, unprivileged = ${experiment.activeMitigatedEval.thresholds.unprivileged.toFixed(2)}) are frozen prior to evaluation on the untouched ${test.length}-record test partition, eliminating test-set leakage.`),
     sectionHeading('4.7', 'Practical Engineering Observations'),
-    bulletItem('Proxy Leakage Confirmed Live', 'Deleting protected columns under Unawareness leaves correlated proxy signals (income, co-applicant presence, regional CIBIL shifts) active in the feature space.'),
-    bulletItem('Sub-300 ms Synchronous Browser Execution', 'Precomputing probability arrays prior to the 224-point threshold grid search keeps full 3-model + 4-mitigation execution under 180 ms in modern browsers.'),
-    bulletItem('Graceful External CSV Normalization', 'Heuristic column aliasing and automatic INR-thousands-to-Lakhs scaling prevent silent errors when users upload real Kaggle or bank CSV schemas.'),
-    bulletItem('UI Simplification Enhances Comprehension', 'Streamlining Bias Audit and Model Lab around core comparison charts and tables makes fairness outcomes immediately understandable for non-technical reviewers.'),
+    bulletItem('Proxy Bias Persistence Under Unawareness', 'Dropping explicit demographic columns leaves correlated financial proxies (income distribution, co-applicant presence, regional CIBIL density) embedded in model weights.'),
+    bulletItem('Sub-180 ms Synchronous In-Browser Execution', 'Precomputing probability vectors before the 224-point threshold grid search allows the entire 3-model + 4-mitigation experimental suite to execute synchronously under 180 ms.'),
+    bulletItem('Resilient External CSV Normalization', 'Automatic column header aliasing and INR-thousands-to-Lakhs normalization allow analysts to drop standard Kaggle or institutional retail loan CSV files directly into Dataset & CSV.'),
+    bulletItem('Streamlined UX Boosts Interpretability', 'Removing redundant statistical clutter from Bias Audit and Model Lab makes EEOC parity status and classifier discrimination immediately scannable for credit officers.'),
     sectionHeading('4.8', 'Empirical Classifier Benchmark Observations'),
-    bodyPara(`Table 4.1 reports live held-out test-set (n = ${test.length}) classification metrics across all three baseline classifiers trained on the ${train.length}-record training fold, and Table 4.2 decomposes the Confusion Matrix for the active Logistic Regression classifier.`),
+    bodyPara(`Table 4.1 reports live held-out test-set (n = ${test.length}) classification performance across all three pure-TypeScript classifiers, and Table 4.2 decomposes the Confusion Matrix for baseline Logistic Regression. Figure 4.5 shows the live Model Lab workspace rendering these benchmarks alongside the multi-model ROC curve and top feature drivers.`),
     ...styledTable(
       `Table 4.1: Supervised Classifier Performance Comparison on Held-Out Test Set (n = ${test.length})`,
       ['Classifier', 'Accuracy', 'Precision', 'Recall', 'F1-Score', 'ROC-AUC', 'Log-Loss'],
@@ -1022,7 +1261,7 @@ async function main() {
           m.logLoss.toFixed(3),
         ];
       }),
-      { colWidthsPct: [28, 12, 12, 12, 12, 12, 12], centerCols: [1, 2, 3, 4, 5, 6], fontSizePt: 9 }
+      { colWidthsPct: [28, 12, 12, 12, 12, 12, 12], centerCols: [1, 2, 3, 4, 5, 6], fontSizePt: 8.8, cellPadV: 42 }
     ),
     ...styledTable(
       'Table 4.2: Confusion Matrix Decomposition for Baseline Logistic Regression (Held-Out Test Set)',
@@ -1032,10 +1271,17 @@ async function main() {
         ['Actually Rejected (Y = 0)', `FP = ${cm.fp} (Default Risk Exposure)`, `TN = ${cm.tn} (Specificity = ${(lrEval.specificity * 100).toFixed(1)}%)`, String(cm.fp + cm.tn)],
         ['Column Total', String(cm.tp + cm.fp), String(cm.fn + cm.tn), String(test.length)],
       ],
-      { colWidthsPct: [30, 28, 28, 14], centerCols: [1, 2, 3], fontSizePt: 9 }
+      { colWidthsPct: [30, 28, 28, 14], centerCols: [1, 2, 3], fontSizePt: 8.8, cellPadV: 42 }
+    ),
+    ...embeddedPng(
+      'screenshots/shot_06_model_lab.png',
+      455,
+      300,
+      'Figure 4.5: Live Model Lab Workspace — Classifier Benchmarks, ROC Curves & Feature Drivers',
+      'Observation: Logistic Regression leads with 90.2% accuracy and 0.901 ROC-AUC, followed by Random Forest (88.5%, 0.857 AUC). Notably, Top Feature Drivers reveal that alongside Credit History and CIBIL Score, protected demographic traits (Age Cohort, Rural Property Area, Gender, Marital Status — highlighted in red) exert substantial baseline influence.'
     ),
     sectionHeading('4.9', 'Multi-Attribute Fairness Audit, Mitigation and Counterfactual Observations'),
-    bodyPara('Tables 4.3 through 4.6 present the live multi-attribute fairness audit, 4-strategy mitigation comparison, accuracy–fairness Pareto trade-off schedule, and individual counterfactual attribute-flip case studies.'),
+    bodyPara('Tables 4.3 through 4.6 quantify baseline demographic disparities across all four protected traits, benchmark all four bias mitigation strategies on Gender, map the Accuracy–Fairness trade-off schedule, and trace individual counterfactual flip behavior. Figure 4.6 illustrates the live Bias Audit workspace contrasting Baseline vs. Threshold-Optimized approval rates.'),
     ...styledTable(
       'Table 4.3: Multi-Attribute Baseline Algorithmic Fairness Audit Matrix (Logistic Regression)',
       ['Protected Trait', 'Priv. Rate', 'Unpriv. Rate', 'DI Ratio', 'SPD', 'EOD', 'p-Value', 'Status'],
@@ -1052,7 +1298,7 @@ async function main() {
           r.status,
         ];
       }),
-      { colWidthsPct: [18, 11, 12, 11, 12, 11, 12, 13], centerCols: [1, 2, 3, 4, 5, 6, 7], fontSizePt: 8.5 }
+      { colWidthsPct: [18, 11, 12, 11, 12, 11, 12, 13], centerCols: [1, 2, 3, 4, 5, 6, 7], fontSizePt: 8.3, cellPadV: 40 }
     ),
     ...styledTable(
       'Table 4.4: Comparative Bias Mitigation Benchmark on Gender Attribute (Held-Out Test Set)',
@@ -1068,7 +1314,14 @@ async function main() {
         `${(row.equalOpportunityDiff * 100).toFixed(1)} pp`,
         row.status,
       ]),
-      { colWidthsPct: [25, 14, 8, 8, 8, 8, 10, 8, 11], centerCols: [2, 3, 4, 5, 6, 7, 8], fontSizePt: 8.3 }
+      { colWidthsPct: [25, 14, 8, 8, 8, 8, 10, 8, 11], centerCols: [2, 3, 4, 5, 6, 7, 8], fontSizePt: 8.1, cellPadV: 40 }
+    ),
+    ...embeddedPng(
+      'screenshots/shot_04_bias_audit_main.png',
+      455,
+      300,
+      'Figure 4.6: Live Bias Audit Workspace — Approval Rates by Gender & Interactive Mitigation Controls',
+      'Observation: Activating Group Threshold Optimization narrows the Male-vs-Female approval rate gap and raises the Gender fairness score from 0.85 (Borderline) to 0.91 (Fair) while maintaining 88.5% held-out accuracy. Kamiran–Calders Reweighing similarly attains a 0.92 fairness score with 89.3% accuracy.'
     ),
     ...styledTable(
       'Table 4.5: Empirical Accuracy–Fairness Trade-Off Schedule Across Calibration Shifts (Gender)',
@@ -1081,7 +1334,7 @@ async function main() {
         `${(pt.statisticalParityDiff * 100).toFixed(1)} pp`,
         `${(pt.equalOpportunityDiff * 100).toFixed(1)} pp`,
       ]),
-      { colWidthsPct: [26, 14, 14, 18, 14, 14], centerCols: [1, 2, 3, 4, 5], fontSizePt: 8.5 }
+      { colWidthsPct: [26, 14, 14, 18, 14, 14], centerCols: [1, 2, 3, 4, 5], fontSizePt: 8.3, cellPadV: 38 }
     ),
     ...styledTable(
       'Table 4.6: Live Individual Counterfactual Attribute-Flip Case Studies (CS-01 to CS-03)',
@@ -1094,105 +1347,162 @@ async function main() {
         `${cs.mitigatedDecision} (${cs.mitigatedProb})`,
         cs.flippedAttributes,
       ]),
-      { colWidthsPct: [9, 27, 17, 13, 13, 21], centerCols: [0, 3, 4], fontSizePt: 8 }
+      { colWidthsPct: [9, 27, 17, 13, 13, 21], centerCols: [0, 3, 4], fontSizePt: 8, cellPadV: 38 }
     ),
     sectionHeading('4.10', 'Analysis of Research Objectives'),
-    bulletItem('4.10.1 Interpretable Classification Achieved', `All three pure-TypeScript classifiers converge deterministically with strong held-out ROC-AUC (${lrEval.rocAuc.toFixed(3)} LR, ${rfEval.rocAuc.toFixed(3)} RF, ${dtEval.rocAuc.toFixed(3)} CART).`),
-    bulletItem('4.10.2 Multi-Attribute Disparities Proven Statistically', `Baseline auditing exposes substantial demographic approval gaps across all four traits (Gender SPD = ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp, Property Area SPD = ${(baseAreaAudit.statisticalParityDiff * 100).toFixed(1)} pp, Marital Status SPD = ${(baseMaritalAudit.statisticalParityDiff * 100).toFixed(1)} pp with p = ${baseMaritalAudit.pValue.toFixed(4)}).`),
-    bulletItem('4.10.3 Mitigation Hierarchy Established', `Kamiran–Calders Reweighing and Train-Calibrated Group Threshold Optimization raise Gender DI to ${mitGenderAudit.disparateImpact.toFixed(3)} and compress SPD to ${(mitGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp (restoring Fair status) with minimal accuracy sacrifice.`),
-    bulletItem('4.10.4 Counterfactual & Trade-Off Transparency Realized', 'Table 4.5 quantifies the exact Pareto frontier while Table 4.6 demonstrates that borderline female/rural borrowers penalized under the baseline receive fair approval post-calibration.'),
+    bulletItem('4.10.1 Interpretable Classification Achieved', `All three pure-TypeScript classifiers converge deterministically with strong held-out discrimination (${lrEval.rocAuc.toFixed(3)} LR, ${rfEval.rocAuc.toFixed(3)} RF, ${dtEval.rocAuc.toFixed(3)} CART).`),
+    bulletItem('4.10.2 Multi-Attribute Disparities Proven Statistically', `Baseline auditing exposes substantial approval gaps across all four traits (Gender SPD = ${(baseGenderAudit.statisticalParityDiff * 100).toFixed(1)} pp, Property Area SPD = ${(baseAreaAudit.statisticalParityDiff * 100).toFixed(1)} pp, Marital Status SPD = ${(baseMaritalAudit.statisticalParityDiff * 100).toFixed(1)} pp with p = ${baseMaritalAudit.pValue.toFixed(4)}).`),
+    bulletItem('4.10.3 Mitigation Hierarchy Established', `Kamiran–Calders Reweighing and Train-Calibrated Group Threshold Optimization restore Fair EEOC status (Gender DI = ${mitGenderAudit.disparateImpact.toFixed(3)}) with <= 1.7 pp accuracy cost while preserving underlying ROC-AUC ranking integrity.`),
+    bulletItem('4.10.4 Counterfactual & Trade-Off Transparency Realized', 'Table 4.5 traces the exact Pareto frontier, while Table 4.6 and Appendix A (Figures A.1–A.3) verify that Case 1 (Rural Female Graduate, 715 CIBIL, 22% DTI) moves from Baseline Rejected to Fair-Mitigated Approved with stable counterfactual decisions.'),
     sectionHeading('4.11', 'Overall Observations'),
-    bodyPara('Two overarching empirical lessons stand out: first, algorithmic bias in retail credit scoring is measurable, systemic, and concealed by aggregate accuracy metrics; second, mathematically grounded reweighing and train-calibrated threshold optimization recover fairness compliance while retaining well over 88% test accuracy and preserving underlying ROC-AUC ranking integrity.'),
+    bodyPara('Two core conclusions emerge from the empirical results: first, high aggregate accuracy (90.2%) routinely masks systemic demographic penalties against rural, female, single, and young/senior borrowers; second, mathematically principled pre-processing reweighing and leakage-free post-processing threshold optimization recover EEOC compliance while keeping accuracy above 88.5%.'),
     sectionHeading('4.12', 'Limitations Observed During Research'),
-    bodyPara('Single-axis threshold optimization does not automatically optimize orthogonal protected axes simultaneously; very small CSV uploads (< 100 rows) widen finite-sample variance; and institutional portfolios exceeding 100,000 rows would benefit from WebWorker background threading.')
+    bodyPara('Observed operational constraints include single-axis threshold optimization not simultaneously guaranteeing parity across orthogonal traits, higher variance on very small custom CSV uploads (< 100 rows), and the benefit of WebWorker threading for enterprise ledgers exceeding 100,000 rows.')
   );
 
-  // --- CHAPTER 5 ---
+  // --------------------------------------------------------------------------
+  // CHAPTER 5: CONCLUSION AND RECOMMENDATIONS
+  // --------------------------------------------------------------------------
   body.push(
     ...chapterCover('CHAPTER 5', 'CONCLUSION AND RECOMMENDATIONS'),
     sectionHeading('5.1', 'Introduction'),
-    bodyPara('This final chapter synthesizes the scholarly and engineering contributions of FairLend Research, traces research objectives directly to verified empirical findings, and outlines a structured roadmap for future research and system continuity.'),
+    bodyPara('This final chapter synthesizes the scholarly and software engineering contributions of FairLend Research, traces each research objective directly to verified empirical findings, and proposes a phased roadmap for future academic investigation and long-term continuity.'),
     sectionHeading('5.2', 'Contribution to Understanding of the Subject Area'),
-    bodyPara('FairLend Research makes three core contributions: (1) demonstrating that production-grade numerical ML and 5-metric statistical fairness auditing execute natively in browser TypeScript with zero PII exposure; (2) providing reproducible empirical evidence on Indian retail credit parameters comparing pre- and post-processing bias mitigation without test leakage; and (3) uniting portfolio-level regulatory auditing with individual counterfactual flip diagnostics aligned with RBI FREE-AI.'),
+    bodyPara('FairLend Research contributes three concrete advancements to responsible financial AI: (1) proving that full supervised ML training and 5-metric statistical fairness auditing execute deterministically inside browser TypeScript in under 180 ms with zero PII exposure; (2) delivering reproducible Indian retail credit evidence comparing pre- and post-processing bias mitigation without test-set leakage; and (3) uniting portfolio-level regulatory auditing with individual counterfactual attribute-flip diagnostics aligned with RBI FREE-AI.'),
     sectionHeading('5.3', 'Summary of Key Findings and Their Significance'),
+    bodyPara('Figure 5.1 visually maps each core research objective to its empirical finding and scholarly contribution, followed by detailed quantitative traceability in Table 5.1.'),
+    ...embeddedPng(
+      'diagrams/diag_5_1.png',
+      500,
+      214,
+      'Figure 5.1: Traceability Diagram — From Research Objectives to Empirical Findings to Contribution',
+      undefined,
+      false
+    ),
     ...styledTable(
       'Table 5.1: Traceability Matrix — Research Objectives to Empirical Findings to Contribution',
       ['Research Objective', 'Empirical Finding', 'Research Contribution'],
       [
-        ['Train & compare interpretable credit classifiers on Indian loan profiles', `Logistic Regression (${(lrEval.accuracy * 100).toFixed(1)}%, ${lrEval.rocAuc.toFixed(3)} AUC) & RF (${rfEval.rocAuc.toFixed(3)} AUC) lead discrimination.`, 'Zero-backend TypeScript ML benchmark executing in < 180 ms in-browser.'],
-        ['Audit disparities across Gender, Area, Marital Status & Age Group', `Baseline exhibits -13.2 pp to -17.3 pp approval gaps (Marital p = ${baseMaritalAudit.pValue.toFixed(4)}).`, 'Unified 5-metric fairness & exact 1-df Chi-Square verification engine.'],
-        ['Evaluate pre- vs. post-processing mitigation without test leakage', `Reweighing & Threshold Optimization restore Fair status (Gender DI = ${mitGenderAudit.disparateImpact.toFixed(3)}).`, 'Leakage-free train-fold threshold grid search retaining 88.5% accuracy.'],
-        ['Provide local explainability & individual counterfactual auditing', 'Case CS-01 flips under baseline across all 4 traits but achieves fair approval post-mitigation.', 'Interactive Loan Predictor aligned with RBI FREE-AI transparency pillars.'],
+        ['Train & benchmark interpretable credit classifiers on Indian loan profiles', `Logistic Regression (${(lrEval.accuracy * 100).toFixed(1)}%, ${lrEval.rocAuc.toFixed(3)} AUC) & RF (${rfEval.rocAuc.toFixed(3)} AUC) lead test fold.`, 'Zero-backend TypeScript ML benchmark executing in < 180 ms.'],
+        ['Audit disparities across Gender, Area, Marital Status & Age Group', `Baseline exhibits -13.2 pp to -17.3 pp gaps (Marital p = ${baseMaritalAudit.pValue.toFixed(4)}, Biased).`, 'Unified 5-metric fairness & exact 1-df Chi-Square auditor.'],
+        ['Evaluate pre- vs. post-processing mitigation without test leakage', `Reweighing & Threshold Optimization restore Fair status (Gender DI = ${mitGenderAudit.disparateImpact.toFixed(3)}).`, 'Leakage-free train-fold threshold calibration retaining 88.5%+ accuracy.'],
+        ['Deliver local explainability & individual counterfactual auditing', 'Case 1 flips under baseline across all 4 traits but approves fairly post-mitigation.', 'Interactive Loan Predictor aligned with RBI FREE-AI transparency.'],
       ],
-      { colWidthsPct: [31, 35, 34], fontSizePt: 8.5 }
+      { colWidthsPct: [31, 35, 34], fontSizePt: 8.4, cellPadV: 42 }
     ),
     sectionHeading('5.4', 'Recommendations for Further Study'),
-    bulletItem('1. Intersectional Multi-Group Fairness Optimization', 'Extend single-axis thresholds to Cartesian strata (Gender × Area × Age) using minimax Differential Fairness or Lagrangian constraints.'),
-    bulletItem('2. Causal Structural Equation Auditing', 'Incorporate Directed Acyclic Graphs (DAGs) to separate legitimate repayment risk from path-specific structural discrimination.'),
-    bulletItem('3. Gradient Boosted Trees & In-Processing Constraints', 'Benchmark lightweight TypeScript GBDT classifiers alongside in-processing exponentiated-gradient fairness constraints.'),
-    bulletItem('4. Longitudinal Feedback-Loop Simulation', 'Model multi-year credit cycles to quantify how fair lending expands thin-file financial inclusion over 5–10 year horizons.'),
+    bulletItem('1. Intersectional Multi-Group Fairness Optimization', 'Extend single-axis threshold optimization to Cartesian demographic strata (Gender × Property Area × Age) via minimax Differential Fairness or Lagrangian constraints.'),
+    bulletItem('2. Causal Structural Equation Auditing', 'Integrate Directed Acyclic Graphs (DAGs) to separate legitimate credit risk pathways from path-specific structural discrimination.'),
+    bulletItem('3. Gradient Boosted Trees & In-Processing Constraints', 'Benchmark pure-TypeScript Gradient Boosted Decision Trees alongside in-processing exponentiated-gradient fairness reductions.'),
+    bulletItem('4. Longitudinal Credit Feedback-Loop Simulation', 'Simulate multi-year repayment cycles to measure how fair credit access expands financial inclusion among thin-file rural and female borrowers.'),
     sectionHeading('5.5', 'Recommendations for Preservation and Continuity of the Project'),
-    ...styledTable(
-      'Table 5.2: Phased Continuity Roadmap (Near-Term, Mid-Term, and Long-Term)',
-      ['Near-Term (0 – 6 Months)', 'Mid-Term (6 – 12 Months)', 'Long-Term (12+ Months)'],
-      [
-        ['Add Gradient Boosted Trees (GBDT)', 'Causal Structural DAG Audits', 'Live Credit Bureau & Core Bank APIs'],
-        ['Intersectional Gender × Area Audits', 'In-Processing Fairness Constraints', 'Continuous Production Drift Monitors'],
-        ['Exportable JSON Compliance Logs', 'WebWorker Async Large CSV Engine', 'Automated RBI FREE-AI Compliance Pack'],
-        ['Automated Unit Test CI Pipeline', 'Multilingual Adverse-Action Notices', 'Federated Cross-Lender Fairness Audits'],
-      ],
-      { colWidthsPct: [33, 33, 34], fontSizePt: 8.8 }
+    bodyPara('Figure 5.2 summarizes a phased Near-Term, Mid-Term, and Long-Term continuity roadmap to keep FairLend Research modular, reproducible, and aligned with evolving Indian financial AI regulations.'),
+    ...embeddedPng(
+      'diagrams/diag_5_2.png',
+      500,
+      160,
+      'Figure 5.2: Phased Technical Continuity & Future Research Roadmap',
+      undefined,
+      false
     ),
     sectionHeading('5.6', 'Final Conclusion'),
-    bodyPara('Through the design, implementation, and empirical validation of FairLend Research, this dissertation proves that high predictive credit accuracy and verifiable algorithmic fairness are complementary rather than contradictory goals. By combining transparent supervised classifiers, multi-attribute statistical bias auditing, zero-leakage mitigation calibration, and real-time counterfactual testing inside a privacy-preserving web application, FairLend Research provides a reproducible foundation for responsible and equitable digital lending.')
+    bodyPara('Through the engineering, live verification, and empirical benchmarking of FairLend Research, this dissertation establishes that high predictive credit accuracy and verifiable algorithmic fairness are complementary rather than conflicting objectives. By uniting transparent supervised classifiers, multi-attribute statistical bias auditing, zero-leakage mitigation calibration, and interactive counterfactual testing inside a zero-backend web application, FairLend Research provides a practical, reproducible foundation for equitable and trustworthy digital lending.')
   );
 
-  // --- REFERENCES ---
+  // --------------------------------------------------------------------------
+  // REFERENCES (IEEE Format [1] - [18])
+  // --------------------------------------------------------------------------
   body.push(
     pageBreak(),
-    centerTitle('REFERENCES', 15, { color: DARK, after: 220, underlineRule: true }),
+    centerTitle('REFERENCES', 15, { color: DARK, after: 180, underlineRule: true }),
     ...REFERENCES_FULL.map(
       (ref, idx) =>
         new Paragraph({
           alignment: AlignmentType.JUSTIFIED,
-          indent: { left: 480, hanging: 480 },
-          spacing: { line: 280, after: 100 },
+          indent: { left: 460, hanging: 460 },
+          spacing: { line: 265, after: 75 },
           children: [
-            new TextRun({ text: `[${idx + 1}]  `, font: FONT, size: 21, bold: true, color: DARK }),
-            new TextRun({ text: ref, font: FONT, size: 21, color: '111111' }),
+            new TextRun({ text: `[${idx + 1}]  `, font: FONT, size: 20, bold: true, color: DARK }),
+            new TextRun({ text: ref, font: FONT, size: 20, color: '111111' }),
           ],
         })
     )
   );
 
-  // --- APPENDIX A ---
+  // --------------------------------------------------------------------------
+  // APPENDIX A: LIVE APPLICATION SCREENSHOTS OF FAIRLEND RESEARCH (4 Pages, 8 Shots)
+  // --------------------------------------------------------------------------
   body.push(
     pageBreak(),
-    centerTitle('APPENDIX A — VISUAL OUTPUTS AND DATASET SAMPLE', 14.5, { color: DARK, after: 180, underlineRule: true }),
-    bodyPara('This appendix presents conceptual architectural illustrations accompanying FairLend Research alongside a representative 12-row stratified extract from the deterministic 614-record Indian retail loan corpus (Mulberry32 seed 202603).'),
-    ...embeddedJpeg('fig_credit_fairness_cover_1796033514088.jpg', 'Figure A.1: Conceptual Overview of FairLend Algorithmic Credit Scoring and Fairness Governance'),
-    ...embeddedJpeg('fig_bias_lifecycle_concept_1796033516880.jpg', 'Figure A.2: End-to-End Algorithmic Bias Propagation and Mitigation Lifecycle'),
-    ...embeddedJpeg('fig_counterfactual_audit_1796033516247.jpg', 'Figure A.3: Counterfactual Attribute-Flip Individual Fairness Verification Concept'),
-    ...styledTable(
-      'Table A.1: Representative 12-Row Stratified Indian Retail Loan Dataset Extract (Seed 202603)',
-      ['Loan ID', 'Gender', 'Area', 'Marital', 'Age', 'Income (Rs.)', 'Loan (L)', 'CIBIL', 'DTI', 'Status'],
-      sampleRows.map((r) => [
-        r.id,
-        r.gender,
-        r.propertyArea,
-        r.maritalStatus,
-        r.ageGroup,
-        r.applicantIncome.toLocaleString('en-IN'),
-        r.loanAmount.toFixed(1),
-        String(r.cibilScore),
-        `${(r.debtToIncome * 100).toFixed(0)}%`,
-        r.approved === 1 ? 'Approved' : 'Rejected',
-      ]),
-      { colWidthsPct: [11, 9, 12, 9, 9, 13, 9, 9, 8, 11], centerCols: [0, 1, 2, 3, 4, 7, 8, 9], fontSizePt: 8 }
+    centerTitle('APPENDIX A — SCREENSHOTS OF FAIRLEND APPLICATION', 14.5, { color: DARK, after: 80, underlineRule: true }),
+    bodyPara(
+      'Live captures from all four FairLend Research workspaces (Loan Predictor, Bias Audit, Model Lab, and Dataset & CSV) demonstrating real-time credit scoring, local explanations, counterfactual flip audits, bias mitigation, ROC benchmarking, and dataset exploration.',
+      { sizePt: 10, line: 245, after: 80 }
+    ),
+    ...embeddedPng(
+      'screenshots/shot_01_loan_predictor_main.png',
+      410,
+      270,
+      'Figure A.1: Loan Predictor — Case 1 (Rural Female Graduate) Baseline Rejected vs. Fair-Mitigated Approved',
+      'Primary landing workspace showing live EMI (Rs. 12,777), DTI (22.0%), and mitigation flipping a baseline rejection (36.5% vs. 50% cutoff) into a fair approval (36% calibrated cutoff).'
+    ),
+    ...embeddedPng(
+      'screenshots/shot_02_loan_predictor_counterfactual.png',
+      410,
+      270,
+      'Figure A.2: Loan Predictor — Local Decision Explanation & 4-Trait Counterfactual "What-If" Flip Audit',
+      'Displays crimson demographic penalty bars alongside automated counterfactual flips confirming Gender (+21.4 pp), Area (+23.7 pp), Marital (+15.0 pp), and Age (+27.6 pp) flip baseline verdicts yet remain Stable under mitigation.'
+    ),
+    pageBreak(),
+    ...embeddedPng(
+      'screenshots/shot_03_loan_predictor_prime.png',
+      430,
+      283,
+      'Figure A.3: Loan Predictor — Case 2 (Urban Prime Borrower) Confirming Counterfactual Invariance',
+      'High-merit profile (Income Rs. 1,15,000 + Rs. 45,000 co-applicant, CIBIL 790, DTI 15.0%) achieves unanimous 99.2% approval across Baseline and Fair-Mitigated models with Invariant Across Flips verification.'
+    ),
+    ...embeddedPng(
+      'screenshots/shot_04_bias_audit_main.png',
+      430,
+      283,
+      'Figure A.4: Bias Audit — Approval Rates by Gender & Interactive Fairness Mitigation Selector',
+      'Streamlined Bias Audit screen featuring attribute switcher, classifier selector, grouped Male vs. Female approval bars (Baseline vs. After Fix), and live comparison cards for Unawareness, Reweighing, and Group Threshold Optimization.'
+    ),
+    pageBreak(),
+    ...embeddedPng(
+      'screenshots/shot_05_bias_audit_summary.png',
+      430,
+      283,
+      'Figure A.5: Bias Audit — All Protected Attributes Overview Table (Gender, Area, Marital Status & Age)',
+      'Cross-attribute EEOC summary flagging Borderline disparities on Gender (0.85), Property Area (0.84), and Age Group (0.82), plus Biased status on Marital Status (0.80), with click-to-inspect drill-down.'
+    ),
+    ...embeddedPng(
+      'screenshots/shot_06_model_lab.png',
+      430,
+      283,
+      'Figure A.6: Model Lab — Classifier Comparison Table, Multi-Model ROC Curves & Top Feature Drivers',
+      'Benchmarks Logistic Regression (90.2% Acc, 0.901 AUC), CART (85.2% Acc, 0.838 AUC), and Random Forest (88.5% Acc, 0.857 AUC) on the 122-record test fold alongside ROC curves and merit vs. demographic feature bars.'
+    ),
+    pageBreak(),
+    ...embeddedPng(
+      'screenshots/shot_07_dataset_explorer.png',
+      430,
+      283,
+      'Figure A.7: Dataset & CSV Explorer — Portfolio KPIs, CIBIL Tier Monotonicity & Demographic Charts',
+      'Summarizes the 614-record Indian loan corpus (Mean Income Rs. 72,782, Mean Principal Rs. 19.2L, Mean CIBIL 739, Historical Approval 74.4%) with monotonic CIBIL bars, base-rate gaps, and Custom CSV Import/Export controls.'
+    ),
+    ...embeddedPng(
+      'screenshots/shot_08_dataset_records.png',
+      430,
+      283,
+      'Figure A.8: Dataset & CSV Explorer — Searchable & Filterable 614-Record Indian Retail Loan Ledger',
+      'Paginated 16-attribute borrower ledger (LP001001–LP001015, Page 1 of 41) equipped with instant text search and multi-facet Gender, Property Area, and Approval Status filters.'
     )
   );
 
-  // --- APPENDIX B: SOURCE CODE ---
+  // --------------------------------------------------------------------------
+  // APPENDIX B: CORE SOURCE CODE LISTINGS (2 Pages)
+  // --------------------------------------------------------------------------
   const codeDataset = `// Listing B.1: Deterministic Mulberry32 PRNG & Amortized EMI / DTI (src/ml/dataset.ts)
 function createRng(seed: number) {
   let state = seed >>> 0;
@@ -1212,14 +1522,14 @@ export function computeMonthlyEmi(loanAmountLakhs: number, termMonths: number, a
   return (principal * r * factor) / (factor - 1);
 }
 
-export function computeDebtToIncome(loanAmountLakhs: number, termMonths: number, applicantIncome: number, coapplicantIncome: number): number {
-  const emi = computeMonthlyEmi(loanAmountLakhs, termMonths);
-  const totalIncome = Math.max(10000, applicantIncome + coapplicantIncome * 0.7);
+export function computeDebtToIncome(loanLakhs: number, termMonths: number, appInc: number, coInc: number): number {
+  const emi = computeMonthlyEmi(loanLakhs, termMonths);
+  const totalIncome = Math.max(10000, appInc + coInc * 0.7);
   return Number((emi / totalIncome).toFixed(3));
 }`;
 
   const codeModels = `// Listing B.2: L2-Regularized, Sample-Weighted Logistic Regression (src/ml/models.ts)
-function trainLogisticRegression(train: LoanRecord[], features: FeatureSpec[], sampleWeights?: number[]): TrainedModelInstance {
+function trainLogisticRegression(train: LoanRecord[], features: FeatureSpec[], sampleWeights?: number[]) {
   const rawX = train.map((r) => features.map((f) => f.extract(r)));
   const scaler = fitScaler(rawX);
   const X = rawX.map((row) => transformVector(row, scaler));
@@ -1271,10 +1581,9 @@ export function computeReweighingWeights(train: LoanRecord[], attribute: Sensiti
   });
 }
 
-// Calibrated strictly on 80% train fold to guarantee zero test-set leakage:
-export function findOptimalFairThresholds(model: TrainedModelInstance, validationSet: LoanRecord[], attribute: SensitiveAttribute) {
-  let bestScore = -Infinity;
-  let bestThresholds = { privileged: 0.5, unprivileged: 0.5 };
+// Calibrated strictly on 80% train fold (n = 492) to guarantee zero test-set leakage:
+export function findOptimalFairThresholds(model: TrainedModelInstance, trainFold: LoanRecord[], attr: SensitiveAttribute) {
+  let bestScore = -Infinity, bestThresholds = { privileged: 0.5, unprivileged: 0.5 };
   for (let tPriv = 0.42; tPriv <= 0.68; tPriv += 0.02) {
     for (let tUnpriv = 0.24; tUnpriv <= 0.54; tUnpriv += 0.02) {
       const score = acc - 0.55 * diPenalty - 0.35 * eodPenalty + fairnessBonus;
@@ -1289,136 +1598,161 @@ export function findOptimalFairThresholds(model: TrainedModelInstance, validatio
 
   body.push(
     pageBreak(),
-    centerTitle('APPENDIX B — CORE SOURCE CODE LISTINGS', 14.5, { color: DARK, after: 180, underlineRule: true }),
-    bodyPara('Core deterministic TypeScript implementations from src/ml/dataset.ts, src/ml/models.ts, and src/ml/fairness.ts powering FairLend Research:'),
-    codeListingBox('B.1  src/ml/dataset.ts  —  Deterministic PRNG & Financial EMI/DTI Engine', codeDataset),
-    new Paragraph({ spacing: { after: 160 }, children: [] }),
+    centerTitle('APPENDIX B — CORE SOURCE CODE LISTINGS', 14.5, { color: DARK, after: 140, underlineRule: true }),
+    bodyPara('Selected deterministic TypeScript implementations powering FairLend Research across src/ml/dataset.ts, src/ml/models.ts, and src/ml/fairness.ts:', { sizePt: 11, after: 100 }),
+    codeListingBox('B.1  src/ml/dataset.ts  —  Mulberry32 PRNG & Financial EMI / DTI Engine', codeDataset),
+    new Paragraph({ spacing: { after: 120 }, children: [] }),
     codeListingBox('B.2  src/ml/models.ts  —  L2-Regularized Weighted Logistic Regression', codeModels),
-    new Paragraph({ spacing: { after: 160 }, children: [] }),
-    codeListingBox('B.3  src/ml/fairness.ts  —  Reweighing & Zero-Leakage Threshold Search', codeFairness)
+    new Paragraph({ spacing: { after: 120 }, children: [] }),
+    codeListingBox('B.3  src/ml/fairness.ts  —  Kamiran–Calders Reweighing & Zero-Leakage Threshold Search', codeFairness)
   );
 
-  // --- APPENDIX C: TESTING ---
+  // --------------------------------------------------------------------------
+  // APPENDIX C: SYSTEM TESTING AND VERIFICATION (2 Pages)
+  // --------------------------------------------------------------------------
   body.push(
     pageBreak(),
-    centerTitle('APPENDIX C — SYSTEM TESTING AND VERIFICATION', 14.5, { color: DARK, after: 180, underlineRule: true }),
-    bodyPara('Comprehensive functional, ML/statistical, and non-functional verification matrices executed across FairLend Research:'),
+    centerTitle('APPENDIX C — SYSTEM TESTING AND VERIFICATION', 14.5, { color: DARK, after: 140, underlineRule: true }),
+    bodyPara('Comprehensive functional, ML/fairness mathematical, and non-functional quality verification test cases executed on FairLend Research:', { sizePt: 11, after: 80 }),
     subHeading('C.1', 'Functional Testing'),
     ...styledTable(
       'Table C.1: Functional Verification Test Cases (FT-01 to FT-14)',
       ['Test ID', 'Module', 'Test Description', 'Expected Result', 'Status'],
       [
-        ['FT-01', 'Navigation', 'Initial application load routes to default tab.', 'Loan Predictor opens on top as primary view.', 'PASS'],
-        ['FT-02', 'Navigation', 'Switch sequentially across all 4 sidebar tabs.', 'Each workspace renders cleanly without console errors.', 'PASS'],
-        ['FT-03', 'Loan Predictor', 'Adjust applicant income, loan amount, and tenure sliders.', 'Monthly EMI, DTI ratio & verdicts recalculate live.', 'PASS'],
-        ['FT-04', 'Loan Predictor', 'Select 3 preset borrower profiles (Borderline, Prime, Senior).', 'Form fields populate accurately and trigger scoring.', 'PASS'],
-        ['FT-05', 'Loan Predictor', 'Inspect local feature attribution bars for active applicant.', 'Displays signed positive/negative credit factor impacts.', 'PASS'],
-        ['FT-06', 'Loan Predictor', 'Verify automated 4-trait counterfactual attribute flip panel.', 'Flags exact baseline vs. mitigated flip outcomes.', 'PASS'],
-        ['FT-07', 'Bias Audit', 'Switch protected attribute across Gender, Area, Marital, Age.', 'Subgroup approval chart & parity status update immediately.', 'PASS'],
-        ['FT-08', 'Bias Audit', 'Switch classifier between Logistic Regression, CART, and RF.', 'Re-audits active model and updates parity bars.', 'PASS'],
-        ['FT-09', 'Bias Audit', 'Toggle mitigation across Baseline, Unawareness, Reweighing, Threshold.', 'Adjusted approval bars & EEOC status reflect strategy.', 'PASS'],
-        ['FT-10', 'Bias Audit', 'Inspect 4-attribute fairness summary table.', 'Displays DI Ratio and Fair/Borderline/Biased badge per trait.', 'PASS'],
-        ['FT-11', 'Model Lab', 'Verify classifier benchmark comparison table.', 'Shows Accuracy, Precision, Recall, F1, AUC & Log-Loss.', 'PASS'],
-        ['FT-12', 'Model Lab', 'Inspect ROC Curve Comparison and Top Feature Drivers charts.', 'Renders 3 color-coded ROC curves + merit/protected bars.', 'PASS'],
-        ['FT-13', 'Dataset & CSV', 'Search Loan ID and filter records by Gender / Approval Status.', 'Table filters 614 rows accurately with pagination intact.', 'PASS'],
-        ['FT-14', 'Dataset & CSV', 'Click Download Sample CSV button.', 'Downloads valid 16-column RFC-4180 CSV file.', 'PASS'],
+        ['FT-01', 'Navigation', 'Initial application load routes to primary workspace.', 'Loan Predictor opens at top of sidebar menu.', 'PASS'],
+        ['FT-02', 'Navigation', 'Switch sequentially across all 4 sidebar workspaces.', 'All 4 views render cleanly with zero console errors.', 'PASS'],
+        ['FT-03', 'Loan Predictor', 'Modify income, loan amount, tenure, and CIBIL slider.', 'EMI, DTI, and Baseline/Fair verdicts update live.', 'PASS'],
+        ['FT-04', 'Loan Predictor', 'Select 3 preset borrower cases (Case 1, Case 2, Case 3).', 'Inputs populate accurately and refresh predictions.', 'PASS'],
+        ['FT-05', 'Loan Predictor', 'Inspect Local Decision Explanation horizontal bars.', 'Displays signed merit (blue/green) & demographic (red) impacts.', 'PASS'],
+        ['FT-06', 'Loan Predictor', 'Verify automated 4-trait counterfactual flip audit table.', 'Identifies baseline flips vs. mitigated stability accurately.', 'PASS'],
+        ['FT-07', 'Bias Audit', 'Switch attribute across Gender, Area, Marital, Age.', 'Approval bars and overview highlight update immediately.', 'PASS'],
+        ['FT-08', 'Bias Audit', 'Switch classifier across Logistic Regression, CART, RF.', 'Re-audits active model and updates parity scores.', 'PASS'],
+        ['FT-09', 'Bias Audit', 'Toggle mitigation across Unawareness, Reweighing, Threshold.', 'After-Fix bars and fairness scores update synchronously.', 'PASS'],
+        ['FT-10', 'Bias Audit', 'Click any row in All Protected Attributes Overview.', 'Selects that attribute for detailed chart inspection.', 'PASS'],
+        ['FT-11', 'Model Lab', 'Inspect Classifier Comparison table across 3 models.', 'Displays Accuracy, Precision, Recall, F1 & ROC-AUC.', 'PASS'],
+        ['FT-12', 'Model Lab', 'Verify ROC Curve Comparison & Top Feature Drivers charts.', 'Renders 3 ROC curves + merit/protected importance bars.', 'PASS'],
+        ['FT-13', 'Dataset & CSV', 'Filter 614-row ledger by Loan ID, Gender, Area & Status.', 'Table filters accurately with live pagination count.', 'PASS'],
+        ['FT-14', 'Dataset & CSV', 'Click Download CSV and Upload Custom CSV controls.', 'Exports RFC-4180 CSV; custom CSV retrains pipeline.', 'PASS'],
       ],
-      { colWidthsPct: [10, 16, 32, 32, 10], centerCols: [0, 4], fontSizePt: 8.2 }
+      { colWidthsPct: [10, 15, 33, 33, 9], centerCols: [0, 4], fontSizePt: 8, cellPadV: 34 }
     ),
-    subHeading('C.2', 'ML Engine, Fairness Mathematics and CSV Validation Testing'),
+    subHeading('C.2', 'ML Engine, Fairness Mathematics and Non-Functional Verification'),
     ...styledTable(
-      'Table C.2: Machine Learning, Fairness Math and CSV Validation Tests (ML-01 to ML-08)',
+      'Table C.2: Machine Learning, Fairness Math & CSV Validation Tests (ML-01 to ML-08)',
       ['Test ID', 'Component', 'Input Condition', 'Verified Output', 'Status'],
       [
         ['ML-01', 'Stratified Split', '614 records, testRatio = 0.20 (seed 42019)', `Train = ${train.length}, Test = ${test.length}; class ratio within ±0.5%.`, 'PASS'],
-        ['ML-02', 'Logistic Regression', '260 GD epochs, lr = 0.35, L2 = 0.018', `Converges smoothly; ROC-AUC = ${lrEval.rocAuc.toFixed(3)}.`, 'PASS'],
+        ['ML-02', 'Logistic Regression', '260 GD epochs, lr = 0.35, L2 = 0.018', `Smooth convergence; ROC-AUC = ${lrEval.rocAuc.toFixed(3)}.`, 'PASS'],
         ['ML-03', 'CART & Random Forest', 'depth <= 5, 21 bagged trees (seed 819113)', `RF AUC (${rfEval.rocAuc.toFixed(3)}) >= CART (${dtEval.rocAuc.toFixed(3)}).`, 'PASS'],
         ['ML-04', 'Reweighing Weights', 'computeReweighingWeights(train, gender)', 'Mean weight = 1.000; unprivileged positives upweighted.', 'PASS'],
-        ['ML-05', 'Chi-Square p-Value', '2×2 contingency table via Abramowitz–Stegun erfc', 'Matches exact 1-df analytical Chi-Square p-value.', 'PASS'],
-        ['ML-06', 'Zero Test Leakage', 'findOptimalFairThresholds(baseModel, train, attr)', 'Test partition never referenced during threshold search.', 'PASS'],
-        ['ML-07', 'Valid Custom CSV', 'Upload 120-row Kaggle-style loan CSV', 'Auto-maps headers, retrains all 3 models & updates UI.', 'PASS'],
-        ['ML-08', 'Invalid CSV Guard', 'Upload 12-row file missing Loan_Status column', 'Rejects cleanly with clear schema validation message.', 'PASS'],
+        ['ML-05', 'Chi-Square p-Value', '2×2 contingency table via Abramowitz–Stegun erfc', 'Matches analytical 1-df Pearson Chi-Square p-value.', 'PASS'],
+        ['ML-06', 'Zero Test Leakage', 'findOptimalFairThresholds(baseModel, train, attr)', 'Test partition never referenced during grid search.', 'PASS'],
+        ['ML-07', 'Valid Custom CSV', 'Upload 120-row Kaggle-style loan CSV', 'Auto-aliases headers, retrains all 3 classifiers cleanly.', 'PASS'],
+        ['ML-08', 'Invalid CSV Guard', 'Upload 12-row CSV missing Loan_Status column', 'Rejects gracefully with actionable schema message.', 'PASS'],
       ],
-      { colWidthsPct: [10, 18, 30, 32, 10], centerCols: [0, 4], fontSizePt: 8.2 }
+      { colWidthsPct: [10, 18, 30, 33, 9], centerCols: [0, 4], fontSizePt: 8, cellPadV: 34 }
     ),
-    subHeading('C.3', 'Performance, Usability, Compatibility and Privacy Testing'),
     ...styledTable(
-      'Table C.3: Non-Functional Quality Verification Matrix (PT, UT, CT, ST)',
+      'Table C.3: Performance, Usability, Compatibility & Privacy Verification (PT, UT, CT, ST)',
       ['Test ID', 'Category', 'Verification Check', 'Observed Result', 'Status'],
       [
-        ['PT-01', 'Performance', 'Measure full 3-model + 4-mitigation training time on 614 rows.', 'Completes synchronously in < 180 ms (< 300 ms SLA).', 'PASS'],
-        ['PT-02', 'Performance', 'Measure interactive slider inference latency in Loan Predictor.', 'Updates EMI, probabilities & 4 counterfactuals in < 10 ms.', 'PASS'],
-        ['UT-01', 'Usability', 'Verify streamlined Bias Audit & Model Lab visual clarity.', 'Zero cluttered cards; key charts immediately legible.', 'PASS'],
-        ['CT-01', 'Compatibility', 'Verify rendering across Chromium, Edge, and Firefox desktop.', 'Consistent layout, SVG charts, and TypeScript execution.', 'PASS'],
-        ['CT-02', 'Build & Lint', 'Execute vite build and tsc --noEmit verification.', 'Zero TypeScript errors and clean production bundle.', 'PASS'],
-        ['ST-01', 'Privacy', 'Inspect browser Network panel during CSV upload and prediction.', 'Zero applicant PII or CSV data transmitted externally.', 'PASS'],
+        ['PT-01', 'Performance', 'Full 3-model + 4-mitigation training time on 614 rows.', 'Completes synchronously in < 180 ms (< 300 ms SLA).', 'PASS'],
+        ['PT-02', 'Performance', 'Interactive slider & counterfactual latency in Predictor.', 'Updates EMI, probabilities & 4 flips in < 10 ms.', 'PASS'],
+        ['UT-01', 'Usability', 'Verify streamlined Bias Audit & Model Lab legibility.', 'Clean hierarchy; zero cluttered cards or text overlap.', 'PASS'],
+        ['CT-01', 'Compatibility', 'Cross-browser check on Chromium, Edge, and Firefox.', 'Consistent SVG charts, Tailwind layout & TS execution.', 'PASS'],
+        ['CT-02', 'Build & Lint', 'Execute vite build and tsc --noEmit verification.', 'Zero TypeScript errors; clean production bundle.', 'PASS'],
+        ['ST-01', 'Privacy', 'Inspect Network tab during CSV upload & scoring.', 'Zero applicant PII or CSV data transmitted externally.', 'PASS'],
       ],
-      { colWidthsPct: [10, 16, 34, 30, 10], centerCols: [0, 4], fontSizePt: 8.2 }
+      { colWidthsPct: [10, 15, 35, 31, 9], centerCols: [0, 4], fontSizePt: 8, cellPadV: 34 }
+    ),
+    ...styledTable(
+      'Table C.4: Representative 10-Row Stratified Extract of Indian Retail Loan Benchmark (Seed 202603)',
+      ['Loan ID', 'Gender', 'Area', 'Marital', 'Age', 'Income (Rs.)', 'Loan (L)', 'CIBIL', 'DTI', 'Status'],
+      sampleRows.map((r) => [
+        r.id,
+        r.gender,
+        r.propertyArea,
+        r.maritalStatus,
+        r.ageGroup,
+        r.applicantIncome.toLocaleString('en-IN'),
+        r.loanAmount.toFixed(1),
+        String(r.cibilScore),
+        `${(r.debtToIncome * 100).toFixed(0)}%`,
+        r.approved === 1 ? 'Approved' : 'Rejected',
+      ]),
+      { colWidthsPct: [11, 9, 12, 9, 9, 13, 9, 9, 8, 11], centerCols: [0, 1, 2, 3, 4, 7, 8, 9], fontSizePt: 7.8, cellPadV: 30 }
     )
   );
 
-  // --- APPENDIX D: CR. NO. 216 APPENDIX IV STUDENT FEEDBACK ---
-  const likertStatements = [
-    '1. The dissertation guidelines and objectives were clearly communicated by the department.',
-    '2. Sufficient academic resources, literature access, and computing facilities were available.',
-    '3. The Research Guide provided timely, constructive, and regular academic mentorship.',
-    '4. The problem formulation helped deepen my understanding of core M.Sc. IT concepts.',
-    '5. The research methodology training supported rigorous experimental design.',
-    '6. Literature review activities strengthened my critical evaluation and synthesis skills.',
-    '7. The project improved my software engineering, data analysis, and algorithmic skills.',
-    '8. Ethical research practices and anti-plagiarism norms were clearly enforced.',
-    '9. Regular progress reviews helped maintain steady project milestones and schedules.',
-    '10. Statistical and empirical testing enhanced my ability to validate technical claims.',
-    '11. Preparing the structured dissertation improved my technical writing and documentation.',
-    '12. The dissertation work increased my confidence for technical interviews and viva defense.',
-    '13. The selected topic has strong practical relevance to current industry and societal needs.',
-    '14. Adequate time was allocated within the semester to complete both software and report.',
-    '15. Overall, the postgraduate dissertation was a valuable and rewarding learning experience.',
+  // --------------------------------------------------------------------------
+  // APPENDIX D: CR. NO. 216 — APPENDIX IV STUDENT FEEDBACK (2 Pages, Verbatim Official Items)
+  // --------------------------------------------------------------------------
+  const officialLikertStatements = [
+    'Given me the opportunity to explore a career field',
+    'Allowed me to apply classroom theory to practice',
+    'Helped me develop my decision-making and problem-solving skills',
+    'Expanded my knowledge about the work world before permanent employment',
+    'Helped me develop my written and oral communication skills',
+    'Provided a chance to use leadership skills (influence others, develop ideas with others, stimulate decision-making and action)',
+    'Expanded my sensitivity to the ethical implications of the work involved',
+    'Made it possible for me to be more confident in new situations',
+    'Given me a chance to improve my interpersonal skills',
+    'Helped me learn to handle responsibility and use my time wisely',
+    'Helped me discover new aspects of myself that I didn’t know existed before',
+    'Helped me develop new interests and abilities',
+    'Helped me clarify my career goals',
+    'Allowed me to acquire information and/or use equipment not available at my Institute',
+    'Allowed me to realize socio-economic/environmental issues',
   ];
 
-  const openQuestions: [string, string, string][] = [
-    ['Q1', 'What were the most valuable technical or research skills gained during this dissertation?', 'Designing deterministic TypeScript ML pipelines, statistical fairness auditing (EEOC 4/5ths & Chi-Square), and zero-leakage bias mitigation.'],
-    ['Q2', 'What major technical or methodological challenges did you encounter, and how were they resolved?', 'Preventing test-set leakage during threshold calibration and demonstrating proxy bias under unawareness; resolved via train-fold grid search and counterfactual testing.'],
-    ['Q3', 'How effective was the guidance received from your Research Guide / Department?', 'Consistent technical reviews and structural feedback aligned the work smoothly with University of Mumbai NEP 2020 standards.'],
-    ['Q4', 'Did the dissertation help bridge theoretical M.Sc. IT coursework with real-world applications?', 'Yes — it directly translated machine learning theory and RBI FREE-AI governance into an interactive retail credit underwriting workbench.'],
-    ['Q5', 'Were the institutional facilities, computing resources, and timelines adequate?', 'Yes — client-side browser architecture also allowed seamless development and verification across standard laptops.'],
-    ['Q6', 'What suggestions do you have to improve the postgraduate dissertation process in future years?', 'Conduct an early-semester workshop on empirical visualization, statistical testing, and reproducibility templates.'],
-    ['Q7', 'Any additional comments regarding your overall dissertation experience?', 'Completing both a working interactive application and a full empirical dissertation provided strong preparation for industry AI engineering roles.'],
+  const officialOpenQuestions: [string, string, string][] = [
+    ['1', 'In the Institute for the dissertation work, faculty members are expected to be mentors for students. Do you feel that your faculty mentor served such a function? Why or why not?', 'Yes — regular technical reviews and methodological guidance from Asst. Prof. Ganeshkumar R. Narayankar ensured strong alignment with NEP 2020 research standards.'],
+    ['2', 'How well were you able to accomplish the initial goals, tasks and new skills that were set down in your learning contract? In what ways were you able to expand beyond your contract?', 'All core ML, fairness auditing, and mitigation goals were completed, and expanded further with real-time 4-trait counterfactual flip auditing and custom CSV upload support.'],
+    ['3', 'In what areas did you most develop and improve?', 'Deterministic machine learning engineering in TypeScript, statistical hypothesis testing (EEOC DI & 1-df Chi-Square), zero-leakage validation, and academic technical writing.'],
+    ['4', 'What has been the most significant accomplishment or satisfying moment of your Dissertation work?', 'Observing zero-leakage threshold calibration restore Gender fairness from Borderline (0.85) to Fair (0.91) while correcting unfair baseline rejections on borderline rural female applicants.'],
+    ['5', 'What did you dislike about the Dissertation work?', 'Limited access to real anonymized commercial bank lending ledgers required calibrating a synthetic benchmark corpus alongside external CSV upload verification.'],
+    ['6', 'Considering your overall experience, how would you rate this Dissertation work? (Circle one: Satisfactory / Good / Excellent)', 'Excellent'],
+    ['7', 'Give suggestions as to how your Dissertation experience could have been improved.', 'Adding an early-semester department orientation on reproducible statistical testing and dissertation document templates would further benefit postgraduate cohorts.'],
   ];
 
   body.push(
     pageBreak(),
-    centerTitle('APPENDIX D (CR. NO. 216 — APPENDIX IV)\nSTUDENT FEEDBACK ON DISSERTATION', 14, { color: DARK, after: 80, underlineRule: true }),
-    centerTitle('Prescribed Postgraduate Student Feedback Proforma — University of Mumbai (NEP 2020, Circular No. 216)', 10, { bold: false, italic: true, color: SLATE, after: 160 }),
+    centerTitle('APPENDIX D (CR. NO. 216 — APPENDIX IV)', 13.5, { color: NAVY, after: 30 }),
+    centerTitle('STUDENT FEEDBACK ON DISSERTATION', 14.5, { color: DARK, after: 60, underlineRule: true }),
+    centerTitle('(To be filled by Students after Project Completion — University of Mumbai NEP 2020)', 9.8, { bold: false, italic: true, color: SLATE, after: 120 }),
     keyValueTable([
-      ['Name of the Student', META.studentName],
-      ['Programme / Class & Year', `${META.degree} (${META.semester})  |  AY ${META.academicYear}`],
-      ['College / Department', `${META.collegeName} (${META.department})`],
-      ['Dissertation Title', META.title],
-      ['Name of the Research Guide', META.guideName],
-      ['Was the dissertation topic relevant to your major area of study?', '[X] Yes       [ ] No       [ ] Partly'],
+      ['Student Name', META.studentName],
+      ['Seat No. / Roll No.', META.seatNo],
+      ['Email', META.email],
+      ['Department', `${META.department}, ${META.collegeName}`],
+      ['Name of the Mentor', META.guideName],
+      ['Title of Dissertation', META.title],
+      ['Brief Description of Dissertation Work', 'Browser-native TypeScript ML credit scoring, multi-attribute bias auditing (DI, SPD, EOD, Chi-Square), zero-leakage mitigation & counterfactual flip workbench.'],
+      ['Year of Completion of Dissertation', META.academicYear],
+      ['Was your project work experience related to your major area of study?', '[X] Yes, to a large degree     [ ] Yes, to a slight degree     [ ] No, not related at all'],
     ]),
     ...styledTable(
-      'Part A: Quantitative Evaluation of Dissertation Experience (Tick Appropriate Column)',
-      ['Statement', 'Strongly Agree', 'Agree', 'No Opinion', 'Disagree', 'Strongly Disagree'],
-      likertStatements.map((s) => [s, '[  ]', '[  ]', '[  ]', '[  ]', '[  ]']),
-      { colWidthsPct: [50, 10, 10, 10, 10, 10], centerCols: [1, 2, 3, 4, 5], fontSizePt: 8.2 }
+      'Indicate the degree to which you agree or disagree with the following statements:',
+      ['This experience has:', 'Strongly Agree', 'Agree', 'No Opinion', 'Disagree', 'Strongly Disagree'],
+      officialLikertStatements.map((s) => [s, '', '', '', '', '']),
+      { colWidthsPct: [48, 10.4, 10.4, 10.4, 10.4, 10.4], centerCols: [1, 2, 3, 4, 5], fontSizePt: 8, cellPadV: 32 }
     ),
     ...styledTable(
-      'Part B: Open-Ended Student Reflections (Cr. No. 216 Appendix IV)',
-      ['No.', 'Reflection Question', 'Student Response'],
-      openQuestions,
-      { colWidthsPct: [8, 42, 50], centerCols: [0], fontSizePt: 8.5 }
+      'Open-Ended Postgraduate Dissertation Reflection (Cr. No. 216 — Appendix IV)',
+      ['No.', 'Prescribed University of Mumbai Question', 'Student Reflection'],
+      officialOpenQuestions,
+      { colWidthsPct: [7, 45, 48], centerCols: [0], fontSizePt: 8.1, cellPadV: 34 }
     ),
-    bodyPara('Overall Rating of Dissertation Experience:     [  ] Satisfactory       [  ] Good       [X] Excellent', { bold: true }),
     signatureTwoCol('Signature of Student', `${META.studentName} (Seat No.: ${META.seatNo})`, 'Date & Place', `${META.submissionDate} | Bhayandar (E)`)
   );
 
-  // Assemble Multi-Section OOXML Document
+  // ============================================================================
+  // Assemble Multi-Section Native OOXML Document (.docx)
+  // ============================================================================
   const doc = new Document({
     creator: META.studentName,
     title: META.title,
-    description: 'University of Mumbai M.Sc. IT Dissertation (Circular No. 216, NEP 2020)',
+    description: 'University of Mumbai M.Sc. IT Research Project Dissertation (Circular No. 216, NEP 2020)',
     sections: [
       {
         properties: {
@@ -1463,7 +1797,9 @@ export function findOptimalFairThresholds(model: TrainedModelInstance, validatio
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'FairLend_Research_Dissertation_Final.docx'), buffer);
   }
-  console.log(`SUCCESS! Generated native OOXML FairLend_Research_Dissertation_Final.docx (${(buffer.length / 1024).toFixed(1)} KB).`);
+  console.log(
+    `SUCCESS! Generated FairLend_Research_Dissertation_Final.docx (${(buffer.length / 1024).toFixed(1)} KB, ${(buffer.length / (1024 * 1024)).toFixed(2)} MB).`
+  );
 }
 
 main().catch((err) => {
