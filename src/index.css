@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* On-screen Academic Print Preview Mode */
+.academic-print-preview {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #111827;
+  line-height: 1.65;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.academic-print-preview h2,
+.academic-print-preview h3 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.academic-print-preview .print-page-break {
+  border-top: 2px dashed #cbd5e1;
+  padding-top: 2.5rem;
+  position: relative;
+}
+
+/* Dedicated Academic Submission Print Stylesheet (A4 University of Mumbai Format) */
+@media print {
+  @page {
+    size: A4 portrait;
+    /* 32mm left binding margin, 22mm top/right/bottom per academic thesis norms */
+    margin: 22mm 22mm 22mm 30mm;
+    @top-right {
+      content: "M.Sc. IT (Sem III) Research Project — Loan Approval Prediction & Bias Analysis";
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 8.5pt;
+      color: #475569;
+    }
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 9pt;
+      color: #334155;
+    }
+  }
+
+  @page :first {
+    margin: 20mm 22mm 20mm 28mm;
+    @top-right {
+      content: none;
+    }
+    @bottom-center {
+      content: none;
+    }
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Strip application chrome, sidebar, top bar, scroll wrappers */
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .print-only-document {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    font-family: Georgia, "Times New Roman", Times, serif !important;
+    font-size: 11pt !important;
+    line-height: 1.55 !important;
+    color: #0f172a !important;
+  }
+
+  .print-only-document h1,
+  .print-only-document h2,
+  .print-only-document h3,
+  .print-only-document h4 {
+    font-family: Georgia, "Times New Roman", Times, serif !important;
+    color: #000000 !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .print-only-document p,
+  .print-only-document li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .print-only-document section {
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Formal Full-Page Academic Cover Sheet */
+  .print-cover-page {
+    min-height: 245mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 16mm 12mm !important;
+    border: 1.5pt solid #1e293b !important;
+    box-sizing: border-box !important;
+  }
+
+  .print-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+    border-top: none !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+  }
+
+  .print-avoid-break,
+  .print-only-document figure,
+  .print-only-document table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-only-document thead {
+    display: table-header-group;
+  }
+
+  .print-only-document tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-only-document img {
+    max-width: 100% !important;
+    max-height: 112mm !important;
+    object-fit: contain !important;
+  }
+
+  .print-only-document table {
+    border-color: #334155 !important;
+    font-size: 9.5pt !important;
+  }
+
+  .print-only-document th {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+}

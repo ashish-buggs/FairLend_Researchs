@@ -1,0 +1,8 @@
+{
+  "name": "FairLend Research Studio — Loan Approval Prediction & Bias Analysis",
+  "description": "An MSc IT Research Project workbench for machine learning loan approval prediction, algorithmic fairness auditing, bias mitigation, counterfactual testing, and University of Mumbai dissertation generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
