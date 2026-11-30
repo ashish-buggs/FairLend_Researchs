@@ -160,7 +160,7 @@ export const LoanPredictorView: React.FC<LoanPredictorViewProps> = ({
 
         {/* Preset Case Study Selector */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-xs font-medium text-slate-500 mr-1">Viva Case Presets:</span>
+          <span className="text-xs font-medium text-slate-500 mr-1">Sample Applicant Presets:</span>
           {PRESET_PROFILES.map((preset) => (
             <button
               key={preset.id}

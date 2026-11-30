@@ -32,7 +32,7 @@ interface OverviewModelLabProps {
   onSelectAttribute: (attr: SensitiveAttribute) => void;
   summary: DatasetSummary;
   experiment: FullExperimentBundle;
-  onNavigate: (tab: 'overview' | 'bias' | 'predictor' | 'dataset' | 'drive') => void;
+  onNavigate: (tab: 'predictor' | 'bias' | 'overview' | 'dataset') => void;
 }
 
 const MODEL_IDS: ModelId[] = ['logistic_regression', 'decision_tree', 'random_forest'];
@@ -106,7 +106,7 @@ export const OverviewModelLab: React.FC<OverviewModelLabProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <p className="text-xs font-medium text-slate-500">
-              M.Sc. IT Semester III Research Workbench <span aria-hidden="true">·</span> University of Mumbai
+              FairLend Credit Analytics <span aria-hidden="true">·</span> Supervised ML &amp; Fairness Workbench
             </p>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Loan Approval Prediction &amp; Algorithmic Bias Lab
