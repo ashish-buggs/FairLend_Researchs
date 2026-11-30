@@ -8,7 +8,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  DatasetPreset,
   LoanRecord,
   MitigationStrategy,
   ModelId,
@@ -69,7 +68,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('predictor');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [datasetPreset, setDatasetPreset] = useState<DatasetPreset>('historical');
   const [customRecords, setCustomRecords] = useState<{ records: LoanRecord[]; name: string } | null>(
     null
   );
@@ -80,15 +78,13 @@ export default function App() {
 
   const records = useMemo(() => {
     if (customRecords) return customRecords.records;
-    return generateLoanDataset(datasetPreset, 614);
-  }, [datasetPreset, customRecords]);
+    return generateLoanDataset('historical', 614);
+  }, [customRecords]);
 
   const datasetSourceLabel = useMemo(() => {
     if (customRecords) return customRecords.name;
-    if (datasetPreset === 'severe') return 'Severe Historical Redlining Benchmark (n=614)';
-    if (datasetPreset === 'balanced') return 'Balanced Control Lending Benchmark (n=614)';
     return 'Indian Retail Banking Loan Benchmark (n=614)';
-  }, [datasetPreset, customRecords]);
+  }, [customRecords]);
 
   const { train, test } = useMemo(() => stratifiedTrainTestSplit(records, 0.2), [records]);
 
@@ -102,11 +98,6 @@ export default function App() {
       runFullExperimentSuite(train, test, activeModelId, activeAttribute, activeMitigation),
     [train, test, activeModelId, activeAttribute, activeMitigation]
   );
-
-  const handleSelectPreset = (preset: DatasetPreset) => {
-    setCustomRecords(null);
-    setDatasetPreset(preset);
-  };
 
   const handleUploadCustomDataset = (uploaded: LoanRecord[], filename: string) => {
     setCustomRecords({ records: uploaded, name: filename });
@@ -312,13 +303,8 @@ export default function App() {
 
           {activeTab === 'overview' && (
             <OverviewModelLab
-              datasetPreset={datasetPreset}
-              isCustomDataset={Boolean(customRecords)}
-              onChangePreset={handleSelectPreset}
               activeModelId={activeModelId}
               onSelectModel={setActiveModelId}
-              activeAttribute={activeAttribute}
-              onSelectAttribute={setActiveAttribute}
               summary={summary}
               experiment={experiment}
               onNavigate={handleNavClick}
